@@ -1,0 +1,1431 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>BU–DU Canvas</title>
+<style>/* BU–DU canvas v200 */
+:root{
+  color-scheme: light;
+  --desk:#E9EBEE; --paper:#FFFFFF; --ink:#1F2933; --muted:#5F6B76;
+  --hint:#0A7EAD;            /* lichte regel: tint van de figuur (#0F9ED5), iets donkerder voor 4,5:1 */
+  --line:#D5DBE2;
+  --bu:#156082; --bu-bg:#E6EFF7;
+  --du:#196B24; --du-bg:#E5F7EE;
+  --sa:#442999; --sa-bg:#F3EFF9; --sa-soft:#D9D1EE;
+  --ctx:#9A4A2F; --ctx-bg:#FAEFEA;   /* Context: neutraal leisteen, los van Business (blauw) */
+  --it-bg:#F3F4F7; --it-line:#BFBFBF; --it-ink:#707070; --lay1:#E9E4F4; --lay2:#DED6EF;
+  --ok-ink:#1D6B3A; --ok-bg:#DDF0E3; --mid-ink:#7A5A0C; --mid-bg:#F7ECD4; --bad-ink:#8C2F24; --bad-bg:#F6DDD8;
+  --chg:#B76E00; --chg-bg:#FFF4E0; --chg-ink:#7A4A00;   /* gewijzigd t.o.v. vorige iteratie (amber) */
+  --fld:#6E7A87; --fld-h:#4A5560; --ph:#6B7682;   /* rand invulvak (4,4:1 op wit, 3,7:1 op het bureau), rand bij hover, voorbeeldtekst in klein vak (4,6:1) */
+  --G:12px;    /* tussenruimte tussen kaarten (verticaal) */
+  --G2:12px;   /* tussenruimte tussen banen, samenhangkaarten en rijen in de omlijsting */
+  --LPI:14px;  /* binnenmarge baan aan de kant van de andere baan */
+  --LPO:30px;  /* binnenmarge baan aan de buitenkant (ruimte voor de koppelingen) */
+  --PL:26px;   /* zijmarge in de omlijsting (ruimte voor de terugkoppeling) */
+  --sans: Aptos, "Segoe UI", Calibri, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --arrR-bu:conic-gradient(from 248.2deg at 100% 50%, #156082 0 43.6deg, transparent 43.6deg);
+  --arrL-du:conic-gradient(from 68.2deg at 0% 50%, #196B24 0 43.6deg, transparent 43.6deg);
+  --arrR-sa:conic-gradient(from 248.2deg at 100% 50%, #442999 0 43.6deg, transparent 43.6deg);
+  --arrL-sa:conic-gradient(from 68.2deg at 0% 50%, #442999 0 43.6deg, transparent 43.6deg);
+}
+*{ box-sizing:border-box; }
+html{ background:var(--desk); scroll-padding-top:calc(var(--barh, 0px) + 12px); }
+body{ margin:0; background:var(--desk); color:var(--ink); font-family:var(--sans); font-size:13px; line-height:1.4; }
+button, input, textarea, select{ font:inherit; color:inherit; }
+:focus-visible{ outline:2px solid var(--bu); outline-offset:2px; }
+.page{ max-width:1540px; margin:0 auto; padding:14px 16px 40px; }
+
+/* ---------- werkbalk (blijft bovenin staan) ---------- */
+.bar{ position:sticky; top:0; z-index:30; background:rgba(255,255,255,.97); border-bottom:1px solid var(--line); box-shadow:0 1px 3px rgba(16,24,40,.07); }
+.bar-in{ max-width:1540px; margin:0 auto; padding:6px 16px; display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; }
+.brand{ margin:0; font-size:16px; font-weight:700; color:var(--ink); white-space:nowrap; letter-spacing:-.005em; }
+.state{ margin-left:auto; display:inline-flex; align-items:center; gap:8px; font-size:11.5px; color:var(--muted); min-width:0; }
+.savest.err{ color:var(--bad-ink); font-weight:600; }
+.undo{ border:0; background:transparent; color:var(--bu); text-decoration:underline; font-size:11.5px; font-weight:600; padding:0; cursor:pointer; }
+.undo[hidden]{ display:none; }
+.acts{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.tg{ display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:12px; margin-right:4px; }
+.tg input{ accent-color:var(--bu); }
+.tbtn, .newiter, .iter-rm{ border:1px solid #B9C1CA; background:var(--paper); color:var(--ink); border-radius:4px; padding:0 10px; height:26px; font-size:12px; cursor:pointer; white-space:nowrap; }
+.tbtn:hover, .newiter:hover{ border-color:var(--bu); color:var(--bu); }
+.tbtn.warn:hover, .tbtn[data-armed="1"]{ border-color:var(--bad-ink); color:var(--bad-ink); background:var(--bad-bg); }
+
+/* ---------- kop (buiten het vel) ---------- */
+.meta{ display:flex; flex-wrap:wrap; gap:6px 14px; }
+.in{ border:1px solid var(--fld); border-radius:4px; background:#fff; padding:2px 7px; height:28px; font-size:13px; color:var(--ink); min-width:170px; box-shadow:inset 0 1px 2px rgba(16,24,40,.08); }
+.in:hover{ border-color:var(--fld-h); }
+.in:focus{ outline:none; border-color:var(--bu); box-shadow:0 0 0 3px rgba(21,96,130,.22); }
+
+
+/* ---------- het vel ---------- */
+.sheet{ background:var(--paper); border-radius:2px; padding:20px 22px 16px; box-shadow:0 1px 2px rgba(16,24,40,.08), 0 10px 30px rgba(16,24,40,.08); }
+
+/* koppen "naam · omschrijving" */
+.ch{ margin:0; font-size:13px; font-weight:400; color:var(--c, var(--ink)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.ch b{ font-weight:700; }
+.dsc{ white-space:pre; }
+
+/* badges (design requirements) */
+.badge{ display:none; flex:none; font-size:11px; font-weight:700; line-height:1.5; color:var(--it-ink); white-space:nowrap; }
+body.show-dr .badge{ display:inline-block; }
+
+/* ---------- Context ---------- */
+.ctx-in{ --c:var(--ctx); background:var(--ctx-bg); border:1px solid var(--ctx); border-radius:5px; padding:6px 14px 14px; margin:0 0 var(--G2); }
+.box-h{ display:flex; align-items:center; justify-content:space-between; margin:0 0 6px; }
+.ctx-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--G2); align-items:stretch; }
+.ctx-grid .ctxm{ grid-column:1 / -1; }   /* Achtergrond over de volle breedte */
+.ctx-grid .ctxm > .ta{ flex:1 1 auto; }
+
+/* tabellen: stakeholders en begrippenkader */
+.t-head, .t-row{ display:grid; gap:6px; align-items:start; }
+.t-head.n3, .t-row.n3{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+.t-head.n2, .t-row.n2{ grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr); }
+.t-head span{ font-size:11px; font-weight:700; color:var(--c); padding:2px 0 1px; }
+.t-items{ display:flex; flex-direction:column; }
+.t-row{ position:relative; padding:3px 0; }
+.t-row .rm{ top:7px; }
+.tin{ height:28px; }
+.t-items.solo .rm{ display:none; }
+
+/* ---------- kaarten ---------- */
+.card{ position:relative; background:var(--paper); border:1px solid var(--c); border-radius:5px; padding:7px 10px 8px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.card-h{ display:flex; align-items:center; gap:8px; min-height:18px; }
+.qrow{ position:relative; }
+.qrow .q{ display:inline; }
+.ib{ display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:5px; padding:0; border:1.2px solid var(--hint); border-radius:50%; background:var(--paper); color:var(--hint); font:italic 700 10.5px/1 Georgia, "Times New Roman", serif; vertical-align:1px; cursor:pointer; }
+.ib:hover, .ib[aria-expanded="true"]{ background:var(--hint); color:#fff; }
+.qrow .help{ display:none; position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:20; margin:0; padding:7px 10px; background:#fff; border:1px solid var(--hint); border-left:4px solid var(--hint); border-radius:4px; box-shadow:0 6px 18px rgba(16,24,40,.16); }
+.qrow .help.open{ display:block; }
+.qrow{ margin:0 0 4px; }
+.lg-ib{ cursor:default; margin:0; }
+.nm{ font-weight:700; font-size:13.5px; color:var(--c); line-height:1.3; }
+.q{ display:block; margin:0; font-size:12.5px; font-weight:400; color:var(--ink); line-height:1.35; }
+.help{ margin:0 0 5px; font-size:11.5px; line-height:1.35; color:var(--hint); }
+.list-card{ box-shadow:5px 5px 0 -1px var(--paper), 5px 5px 0 0 var(--c); }
+.hintline{ display:none; margin:0 0 4px; font-size:11.5px; color:var(--hint); }
+body.show-dr .hintline{ display:block; }
+.lg-dr{ display:none !important; }
+body.show-dr .lg-dr{ display:inline-flex !important; }
+.codes{ font-size:11px; white-space:nowrap; }
+.codes .cbu{ color:var(--bu); } .codes .cdu{ color:var(--du); } .codes .arr{ color:var(--hint); }
+
+/* invulvakken: witte vakken met een zichtbare rand (WCAG 1.4.11: ten minste 3:1) */
+.ta{ display:block; width:100%; border:1px solid var(--fld); border-radius:4px; background:#fff; padding:4px 7px 5px; font-size:13px; line-height:1.4; color:var(--ink); resize:none; overflow:hidden; min-height:30px; box-shadow:inset 0 1px 2px rgba(16,24,40,.08); transition:border-color .12s, box-shadow .12s; }
+.ta:hover{ border-color:var(--fld-h); }
+.ta::placeholder{ color:var(--ph); font-style:italic; opacity:1; }
+.ta:focus{ outline:none; border-color:var(--c, var(--bu)); box-shadow:0 0 0 3px color-mix(in srgb, var(--c, var(--bu)) 22%, transparent); }
+.ta.sm{ font-size:12.5px; min-height:28px; padding:3px 7px 4px; }
+.lane.du .list-row > .ta{ min-height:26px; }
+.checks > .card{ align-self:stretch; }   /* beide samenhangkaarten even hoog */
+.sel{ border:1px solid var(--fld); background:#fff; padding:2px 4px; font-size:12.5px; color:var(--ink); height:28px; border-radius:4px; }
+.sel:hover{ border-color:var(--fld-h); }
+.sel.empty{ color:var(--ph); font-style:italic; } .sel option{ color:var(--ink); font-style:normal; }
+.sel:focus{ outline:none; border-color:var(--c); box-shadow:0 0 0 3px color-mix(in srgb, var(--c, var(--bu)) 22%, transparent); }
+
+/* lijsten */
+.list-items{ display:flex; flex-direction:column; }
+.list-row{ position:relative; padding:4px 0 6px; }
+.list-row + .list-row{ border-top:1px dotted var(--line); }
+.rlh{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; margin:0 0 2px; padding-right:24px; }
+.rl{ font-size:11px; font-weight:700; color:var(--c); letter-spacing:.02em; }
+.gl{ display:inline-flex; align-items:center; flex-wrap:wrap; gap:3px 6px; }
+.gl-l{ font-size:11px; color:var(--muted); }
+.gl-c{ display:inline-flex; flex-wrap:wrap; gap:3px; }
+.gchip{ min-width:20px; height:19px; padding:0 5px; border:1px solid var(--c); background:var(--paper); color:var(--c); border-radius:10px; font-size:11px; line-height:1; cursor:pointer; }
+.gchip[aria-pressed="true"]{ background:var(--c); color:#fff; font-weight:700; }
+.list-add{ align-self:flex-start; margin-top:5px; border:1px dashed var(--c); background:transparent; color:var(--c); border-radius:4px; padding:0 9px; font-size:11.5px; line-height:1.8; cursor:pointer; }
+.list-add:hover{ border-style:solid; background:color-mix(in srgb, var(--c) 8%, #fff); }
+.rm{ position:absolute; top:2px; right:0; width:20px; height:20px; padding:0; border:0; background:transparent; color:#9AA3AD; border-radius:50%; font-size:15px; line-height:1; cursor:pointer; }
+.rm:hover{ color:var(--bad-ink); background:var(--bad-bg); }
+.rm[data-armed="1"]{ width:auto; padding:0 8px; border-radius:10px; font-size:11px; font-weight:600; color:var(--bad-ink); background:var(--bad-bg); z-index:2; }
+.list-items.solo .rm{ display:none; }
+.list-row > .ta{ padding-right:4px; }
+
+/* oordeelknoppen */
+.seg{ display:flex; flex-wrap:wrap; gap:2px 12px; padding:2px 0; }
+.seg button{ display:inline-flex; align-items:center; gap:5px; border:0; background:transparent; color:#46525D; font-size:12px; padding:1px 0; cursor:pointer; white-space:nowrap; }
+.seg button::before{ content:""; width:12px; height:12px; border:1.3px solid #7A8691; border-radius:2px; background:var(--paper); flex:none; }
+.seg button:hover{ color:var(--ink); }
+.seg button:hover::before{ border-color:var(--ink); }
+.seg button[aria-pressed="true"]{ font-weight:700; }
+.seg button[aria-pressed="true"]::before{ background:currentColor; border-color:currentColor; box-shadow:inset 0 0 0 2px var(--paper); }
+.seg button[aria-pressed="true"][data-s="ja"]{ color:var(--ok-ink); }
+.seg button[aria-pressed="true"][data-s="deels"], .seg button[aria-pressed="true"][data-s="onbekend"]{ color:var(--mid-ink); }
+.seg button[aria-pressed="true"][data-s="nee"]{ color:var(--bad-ink); }
+.sr3{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 10px; margin-top:4px; }
+.sr3 .seg{ gap:2px 9px; }
+.sr-c .lbl{ display:block; font-size:11px; color:var(--muted); margin:0 0 1px; }
+
+/* ---------- iteratiestapel ---------- */
+.stack-h{ display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px; margin:0 14px 2px 0; }
+.stack-h .meta{ margin-right:auto; display:flex; flex-wrap:wrap; gap:6px; }
+.stack-h .meta .in{ height:26px; }
+#m1{ min-width:300px; }
+#m5{ min-width:130px; }
+.tabs-l{ font-size:11.5px; color:var(--it-ink); }
+.tabs{ display:flex; gap:3px; }
+.tab{ min-width:24px; border:1px solid var(--it-line); background:var(--paper); color:var(--it-ink); border-radius:4px; padding:0 7px; font-size:11.5px; line-height:1.6; cursor:pointer; }
+.tab[aria-selected="true"]{ background:var(--it-bg); color:var(--ink); font-weight:700; }
+.newiter{ font-size:11.5px; padding:0 9px; line-height:1.6; }
+#iters{ margin:14px 14px 0 0; }
+/* elke iteratie is een eigen paarse omlijsting; eerdere vellen liggen erachter, alleen als er echt meer iteraties zijn */
+#iters.n2 .sframe{ box-shadow:7px -7px 0 -1px var(--lay1), 7px -7px 0 0 var(--sa-soft); }
+#iters.n3 .sframe{ box-shadow:7px -7px 0 -1px var(--lay1), 7px -7px 0 0 var(--sa-soft), 14px -14px 0 -1px var(--lay2), 14px -14px 0 0 var(--sa-soft); }
+/* tabbladen pas bij twee of meer iteraties */
+.stack-h:not(.multi) .tabs-l, .stack-h:not(.multi) .tabs{ display:none; }
+.iter.collapsed{ display:none; }
+.iter-bar{ display:flex; align-items:center; gap:8px; font-size:13px; }
+.iter-no{ font-weight:700; color:var(--sa); white-space:nowrap; }
+.iter-meta{ margin-left:auto; display:inline-flex; align-items:center; gap:4px; }
+.iter-bar .ch{ color:var(--sa); }
+.iter-rm{ font-size:11px; padding:0 8px; margin-left:8px; color:var(--muted); }
+.iter-rm[hidden]{ display:none; }
+.iter-rm[data-armed="1"]{ color:var(--bad-ink); border-color:var(--bad-ink); }
+/* “wat is bijgesteld” (N4) is pas van toepassing vanaf iteratie 2 */
+.iter.is-first .adj{ display:none; }
+.adj{ --c:var(--sa); margin:0 0 var(--G2); }
+.help-s{ margin:0 0 4px; font-size:11.5px; color:var(--hint); }
+
+/* ---------- Samenhang-omlijsting ---------- */
+.sframe{ --c:var(--sa); background:var(--sa-bg); border:1.25px solid var(--sa); border-radius:6px; padding:6px 0 12px; }
+.frame-h{ display:flex; align-items:center; gap:8px; padding:0 14px; margin:0 0 8px; min-height:28px; }
+.frame-b{ padding:0 var(--PL); }
+.lanes.two{ position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--G2); align-items:stretch; }
+.lane{ min-width:0; }
+.lane.bu{ --c:var(--bu); position:relative; background:var(--bu-bg); border:1px solid var(--bu); border-radius:5px; padding:6px var(--LPI) 12px var(--LPO); display:flex; flex-direction:column; gap:var(--G); }
+.lane.du{ --c:var(--du); position:relative; background:var(--du-bg); border:1px solid var(--du); border-radius:5px; padding:6px var(--LPO) 12px var(--LPI); display:flex; flex-direction:column; gap:var(--G); }
+.lane-h{ margin:0 0 -4px; font-size:13px; font-weight:400; color:var(--c); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lane-h b{ font-weight:700; }
+.lane.bu .lane-h{ margin-left:calc(var(--LPI) - var(--LPO)); }
+.lane.sa.flat{ --c:var(--sa); position:relative; margin-top:var(--G2); }
+.checks{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--G2); align-items:stretch; }
+.s-card{ --c:var(--sa); }
+.goalcards, .bgcards{ display:flex; flex-direction:column; gap:6px; }
+.link-card{ background:#FCFBFE; border:1px solid var(--sa-soft); border-left:3px solid var(--sa-soft); border-radius:4px; padding:5px 8px 7px; display:flex; flex-direction:column; gap:4px; }
+.link-card[data-answer="ja"]{ border-left-color:var(--ok-ink); }
+.link-card[data-answer="deels"], .link-card[data-answer="onbekend"]{ border-left-color:var(--mid-ink); }
+.link-card[data-answer="nee"]{ border-left-color:var(--bad-ink); }
+.link-head{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; }
+.link-no{ font-size:11px; font-weight:700; color:var(--sa); }
+.link-head .hl{ display:inline-flex; align-items:center; gap:3px; }
+.hl-l{ font-size:11px; color:var(--muted); }
+.hl .num{ min-width:17px; height:17px; padding:0 4px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:700; color:#fff; }
+.goalcrit .num{ background:var(--bu); } .goalsrc .num{ background:var(--du); }
+.hl .none{ color:var(--muted); font-size:11px; }
+.sigs{ display:flex; flex-wrap:wrap; gap:3px 5px; }
+.sigs:empty{ display:none; }
+.sig{ font-size:10.5px; line-height:1.6; padding:0 6px; border-radius:9px; white-space:nowrap; }
+.sig.ok{ color:var(--ok-ink); background:var(--ok-bg); } .sig.mid{ color:var(--mid-ink); background:var(--mid-bg); }
+.sig.bad{ color:var(--bad-ink); background:var(--bad-bg); } .sig.none{ color:var(--muted); background:#EEF0F3; }
+.mirror{ font-size:12.5px; white-space:pre-wrap; overflow-wrap:anywhere; padding:1px 0 3px; border-bottom:1px dashed var(--sa-soft); }
+.mirror.empty{ color:var(--muted); font-style:italic; }
+.mirror{ cursor:pointer; border-radius:2px; }
+.mirror:hover, .mirror:focus-visible{ text-decoration:underline dotted; text-underline-offset:3px; }
+.link-card.kb{ border-left-width:1px; }
+.mini .lbl{ display:block; font-size:11px; font-weight:700; color:var(--sa); margin:0 0 1px; }
+.mini + .mini{ margin-top:4px; }
+
+/* terugkoppeling (S2): regel met gestippelde pijlen naar beide banen */
+.s2{ position:relative; display:flex; align-items:center; gap:10px; margin:var(--G2) calc(var(--PL) / -2) 0; color:var(--sa); font-size:13px; }
+.s2::before, .s2::after{ content:""; flex:1 1 20px; border-top:2px dashed var(--sa); }
+.s2-t{ flex:0 1 auto; text-align:center; }
+.s2 .badge{ margin-left:-4px; }
+/* bij een oordeel nee of deels: de regel licht op en de knop voor een nieuwe iteratie staat erbij */
+.s2-go{ display:none; flex:none; border:1px solid var(--sa); background:var(--sa); color:#fff; border-radius:4px; padding:0 10px; height:24px; font-size:12px; font-weight:600; cursor:pointer; }
+.s2-go:hover{ background:#36207C; }
+.iter.is-last.needs-iter .s2-go{ display:inline-block; }
+.needs-iter .s2-t{ background:#fff; border:1px solid var(--sa); border-radius:4px; padding:2px 8px; }
+.s2v{ position:absolute; top:0; height:50%; border-left:2px dashed var(--sa); }
+.s2v-l{ left:0; } .s2v-r{ right:0; }
+.lanes.two::before, .lanes.two::after{ content:""; position:absolute; top:50%; bottom:calc(-1 * var(--G2)); border-left:2px dashed var(--sa); pointer-events:none; }
+.lanes.two::before{ left:calc(var(--PL) / -2); } .lanes.two::after{ right:calc(var(--PL) / -2); }
+.lane.sa.flat::before, .lane.sa.flat::after{ content:""; position:absolute; top:0; bottom:calc(-1 * var(--G2)); border-left:2px dashed var(--sa); pointer-events:none; }
+.lane.sa.flat::before{ left:calc(var(--PL) / -2); } .lane.sa.flat::after{ right:calc(var(--PL) / -2); }
+.lane.bu::after, .lane.du::after{ content:""; position:absolute; top:calc(50% - 5px); width:calc(var(--PL) / 2 + 1px); height:10px; pointer-events:none; }
+.lane.bu::after{ left:calc(var(--PL) / -2 - 1px); background:var(--arrR-sa) right center/10px 10px no-repeat; }
+.lane.du::after{ right:calc(var(--PL) / -2 - 1px); background:var(--arrL-sa) left center/10px 10px no-repeat; }
+
+/* koppelingen zoals in de figuur: doel → criterium, doel → databron, databron → rijen in Data */
+.cx-doel::before, .cx-toep::before{ content:""; position:absolute; left:calc(var(--LPO) / -2); width:calc(var(--LPO) / 2); top:14px; height:calc(100% + var(--G)); border-left:1.5px solid var(--bu); border-top:1.5px solid var(--bu); pointer-events:none; }
+.cx-crit::before, .cx-rand::before{ content:""; position:absolute; left:calc(var(--LPO) / -2); width:calc(var(--LPO) / 2); top:10px; height:8px; background:var(--arrR-bu) right center/8px 8px no-repeat, linear-gradient(var(--bu),var(--bu)) left center/calc(100% - 6px) 1.5px no-repeat; pointer-events:none; }
+.ar-h{ position:absolute; left:100%; top:10px; width:calc(2 * var(--LPI) + var(--G2) + 2px); height:8px; background:var(--arrR-bu) right center/8px 8px no-repeat, linear-gradient(var(--bu),var(--bu)) left center/calc(100% - 6px) 1.5px no-repeat; pointer-events:none; z-index:1; }
+.cx-bron::before{ content:""; position:absolute; right:calc(var(--LPO) / -2); width:calc(var(--LPO) / 2); top:14px; height:calc(100% + var(--G)); border-right:1.5px solid var(--du); border-top:1.5px solid var(--du); pointer-events:none; }
+.cx-du::before{ content:""; position:absolute; right:calc(var(--LPO) / -2); width:0; top:14px; height:calc(100% + var(--G)); border-right:1.5px solid var(--du); pointer-events:none; }
+.cx-du.last::before{ display:none; }
+.cx-du::after{ content:""; position:absolute; right:calc(var(--LPO) / -2); width:calc(var(--LPO) / 2); top:10px; height:8px; background:var(--arrL-du) left center/8px 8px no-repeat, linear-gradient(var(--du),var(--du)) right center/calc(100% - 6px) 1.5px no-repeat; pointer-events:none; }
+
+/* ---------- legenda ---------- */
+.legend{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 18px; margin:16px 0 0; font-size:11.5px; color:var(--muted); }
+.lg{ display:inline-flex; align-items:center; gap:7px; }
+.lg-card{ display:inline-block; width:22px; height:13px; border:1px solid var(--bu); border-radius:3px; background:var(--paper); }
+.lg-list{ box-shadow:3px 3px 0 -1px var(--paper), 3px 3px 0 0 var(--bu); }
+.lg .badge{ display:inline-block; --c:var(--bu); }
+
+/* ---------- achtergrond ---------- */
+.bg{ margin-top:16px; background:var(--paper); border-radius:4px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
+.bg > summary{ cursor:pointer; padding:10px 16px; font-size:13px; color:var(--muted); }
+.bg-b{ padding:0 16px 16px; overflow-x:auto; }
+.bg-b h2{ font-size:15px; margin:12px 0 4px; }
+.sub{ color:var(--muted); font-size:12.5px; margin:0 0 8px; }
+.tb{ border-collapse:collapse; width:100%; font-size:12px; margin-bottom:14px; }
+.tb th, .tb td{ text-align:left; vertical-align:top; border-bottom:1px solid #E1E5EA; padding:5px 8px 5px 0; }
+.tb thead th{ font-size:10.5px; color:var(--muted); font-weight:700; }
+.tb td.bad{ color:var(--bad-ink); }
+.crisp p{ margin:0 0 8px; font-size:13px; line-height:1.5; }
+.foot{ color:var(--muted); font-size:12px; margin:10px 2px 0; }
+
+/* ---------- smallere schermen ---------- */
+@media screen and (max-width:1180px){
+  html:not(.pm) .ctx-grid, html:not(.pm) .checks{ grid-template-columns:minmax(0,1fr); }
+  html:not(.pm) .lanes.two{ grid-template-columns:minmax(0,1fr); }
+  html:not(.pm) .lane.bu, html:not(.pm) .lane.du{ padding:6px 12px 12px; }
+  html:not(.pm) .cx-doel::before, html:not(.pm) .cx-crit::before, html:not(.pm) .cx-toep::before, html:not(.pm) .cx-rand::before, html:not(.pm) .ar-h, html:not(.pm) .cx-bron::before, html:not(.pm) .cx-du::before, html:not(.pm) .cx-du::after, html:not(.pm) .lanes.two::before, html:not(.pm) .lanes.two::after, html:not(.pm) .lane.sa.flat::before, html:not(.pm) .lane.sa.flat::after, html:not(.pm) .lane.bu::after, html:not(.pm) .lane.du::after, html:not(.pm) .s2v{ display:none; }
+  html:not(.pm) .s2{ margin-left:0; margin-right:0; flex-wrap:wrap; }
+  html:not(.pm) .lane-h, html:not(.pm) .ch{ white-space:normal; }
+  html:not(.pm) .lane.bu .lane-h{ margin-left:0; }
+}
+@media screen and (max-width:640px){
+  html:not(.pm) .page{ padding:10px 8px 32px; }
+  html:not(.pm) .sheet{ padding:12px 10px; }
+  html:not(.pm) .frame-b{ padding:0 10px; }
+  html:not(.pm) #iters{ margin-right:10px; }
+  html:not(.pm) .sr3{ grid-template-columns:minmax(0,1fr); }
+  html:not(.pm) .t-head{ display:none; }
+  html:not(.pm) .t-row.n3, html:not(.pm) .t-row.n2{ grid-template-columns:minmax(0,1fr); }
+  html:not(.pm) .in{ min-width:0; width:100%; }
+  html:not(.pm) .stack-h .meta{ flex:1 1 100%; }
+  html:not(.pm) #m1{ min-width:0; flex:1 1 auto; }
+  html:not(.pm) .frame-b{ padding:0 6px; }
+  html:not(.pm) .frame-h{ padding:0 8px; }
+  html:not(.pm) .lane.bu, html:not(.pm) .lane.du{ padding:6px 8px 10px; }
+  html:not(.pm) .card{ padding:6px 8px 8px; }
+  html:not(.pm) .ctx-in{ padding:6px 8px 10px; }
+  html:not(.pm) .sep{ display:none; }
+  html:not(.pm) .dsc{ display:block; font-size:12px; }
+  html:not(.pm) .iter-bar{ flex-wrap:wrap; }
+  html:not(.pm) .iter-meta{ margin-left:0; }
+  html:not(.pm) .bar{ position:relative; }
+  html:not(.pm) .bar-in{ padding:6px 8px; gap:4px 8px; }
+  html:not(.pm)   html:not(.pm) .state{ order:4; flex:1 1 100%; margin:0; flex-wrap:wrap; }
+}
+
+/* meetstand vlak voor het afdrukken op een smal venster: de brede opmaak, om de verkleining te bepalen */
+html.pm .page{ width:1440px; max-width:none; }
+
+/* ---------- afdrukken: A3 liggend, elke iteratie op een eigen pagina ---------- */
+
+/* ---------- gewijzigd t.o.v. vorige iteratie (v45) ---------- */
+.chg{ display:none; font-size:10.5px; font-weight:700; line-height:1.5; color:var(--chg-ink); background:var(--chg-bg); border:1px solid var(--chg); border-radius:3px; padding:0 5px; white-space:nowrap; }
+.card.changed > .card-h .chg{ display:inline-block; margin-left:auto; }
+.card-h .nm{ margin-right:2px; }
+.ta.changed, .sel.changed{ background:var(--chg-bg); border-color:var(--chg); box-shadow:inset 3px 0 0 var(--chg); }
+.list-row.changed > .rlh .rl::after{ content:" · gewijzigd"; color:var(--chg-ink); }
+.list-row.is-new > .rlh .rl::after{ content:" · nieuw"; color:var(--chg-ink); }
+.list-row.is-new .ta, .t-row.is-new .ta{ background:var(--chg-bg); border-color:var(--chg); box-shadow:inset 3px 0 0 var(--chg); }
+.lg .lg-chg{ display:inline-block; margin-right:6px; }
+
+/* ---------- invulhulp (v45) ---------- */
+.ih > summary{ color:var(--ink); font-weight:700; }
+.ih-t th[scope="row"]{ font-weight:700; color:var(--ink); white-space:nowrap; padding-right:14px; }
+.ih-t td.ih-c{ white-space:nowrap; width:1%; padding-right:12px; }
+.ih-t .badge{ display:inline-block; }
+.ih-t thead th:nth-child(3){ width:60%; }
+.ih-t tr.ih-g th{ padding-top:12px; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); border-bottom:1px solid var(--line); }
+@media (max-width:760px){ .ih-t th[scope="row"]{ white-space:normal; } }
+
+/* ---------- datum per iteratie, nieuwe iteratie pas als alles is ingevuld (v46) ---------- */
+.it-d{ display:inline-flex; align-items:center; gap:6px; margin-left:10px; font-weight:400; font-size:12px; color:var(--muted); }
+.it-d .in{ min-width:0; width:140px; height:26px; font-size:12.5px; }
+@media print{
+  @page{ size:A3 landscape; margin:8mm; }
+  html, body{ background:#fff; }
+  .page{ max-width:1900px; padding:0; zoom:var(--pz,.6); }
+  .ib, .help, .bar, .s2-go, .newiter, .tabs, .tabs-l, .iter-rm, .list-add, .rm, .bg, .foot{ display:none !important; }
+  .needs-iter .s2-t{ border:0; padding:0; }
+  .frame-h.iter-bar{ display:flex !important; margin-bottom:6px; }
+  .ta, .in, .sel{ box-shadow:none; }
+  .stack-h{ margin:6px 0 0; }
+  .sheet{ box-shadow:none; padding:0; }
+  .iter.collapsed{ display:block !important; }
+  #iters .iter + .iter{ break-before:page; margin-top:20px; }
+  .card, .link-card{ break-inside:avoid; }
+  .legend{ break-before:avoid; }
+  .ta{ background:transparent; }
+}
+
+/* ---------- doelen als tabbladen (v85), zoals de iteraties ---------- */
+.gtabs{ display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin:2px 0 4px; }
+.gtabs .tabs-l, .gtabs .gt{ display:none; }
+.list.tabbed.multi .gtabs .tabs-l{ display:inline; margin-right:2px; }
+.list.tabbed.multi .gtabs .gt{ display:flex; gap:3px; }
+.gtabs .list-add{ margin:0 0 0 auto; }
+.gt .tab.tchg{ border-color:var(--chg); }
+.list.tabbed .list-row{ display:none; }
+.list.tabbed .list-row.on{ display:block; }
+.list.tabbed .list-row + .list-row{ border-top:0; }
+.sub-l{ display:block; font-size:11px; font-weight:700; color:var(--muted); margin:4px 0 2px; }
+.list.tabbed .list-items.solo .rm{ display:none; }
+.critm{ font-size:12px; color:var(--muted); }
+@media print{ .list.tabbed .list-row{ display:block; } .gtabs{ display:none; } }
+.list.tabbed .rlh{ display:none; }   /* het tabblad toont het nummer al */
+.list.tabbed .list-row{ padding-top:0; }
+.list.tabbed .list-row .rm{ top:-1px; }
+
+/* ---------- Oplossing als lijm (v88) ---------- */
+.ar-v{ position:absolute; left:calc(var(--LPO) + 40px); top:calc(-1 * var(--G2) - 1px); height:calc(var(--G2) + 1px); border-left:1.5px solid var(--ctx); pointer-events:none; }
+.ar-v::after{ content:""; position:absolute; bottom:0; left:-5.5px; border-left:4.5px solid transparent; border-right:4.5px solid transparent; border-top:6px solid var(--ctx); }
+.goalbiz .num{ background:var(--ctx); }
+.arr2{ color:var(--muted); font-size:11px; }
+@media screen and (max-width:1180px){ html:not(.pm) .ar-v{ display:none; } }
+
+/* ---------- Haalbaarheid per analysedoel (v89): onderwerp, herkomst, data, oordeel ---------- */
+.goal-lc{ gap:5px; }
+.gc-top{ display:flex; align-items:baseline; gap:8px; padding-bottom:4px; border-bottom:1px dashed var(--sa-soft); }
+.gc-top .link-no{ flex:none; }
+.gc-top .mirror{ flex:1 1 auto; border-bottom:0; padding:0; font-weight:600; }
+.gc-top .mirror.empty{ font-weight:400; }
+.gc-ctx{ display:flex; flex-wrap:wrap; gap:2px 14px; }
+.gc-ctx .hl.empty .none{ color:var(--muted); font-weight:400; }
+.gc-row{ display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:6px; }
+.gc-l{ font-size:11px; font-weight:700; color:var(--sa); }
+.gc-row .sigs{ display:flex; }
+.gc-row .seg{ padding:0; }
+.gc-ctx .hl{ display:inline-flex; align-items:center; gap:4px; }
+
+/* ---------- databron: tekst links, de drie oordelen rechts (v91) ---------- */
+.bron-in{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:start; }
+.bron-in .sr3{ display:flex; flex-direction:column; gap:1px; margin:0; }
+.bron-in .sr-c{ display:flex; align-items:center; gap:6px; }
+.bron-in .sr-c .lbl{ display:inline-block; width:118px; margin:0; text-align:right; }
+.bron-in .sr3 .seg{ flex-wrap:nowrap; gap:0 9px; padding:0; }
+@media screen and (max-width:640px){ html:not(.pm) .bron-in{ grid-template-columns:minmax(0,1fr); } html:not(.pm) .bron-in .sr-c .lbl{ text-align:left; } }
+
+/* ---------- databron: compacte oordeelknoppen (v93) ---------- */
+.bron-in .sr-c .lbl{ width:82px; font-size:11.5px; color:var(--ink); }
+.segi{ display:inline-flex !important; gap:0 !important; padding:0 !important; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; }
+.segi button{ width:26px; height:20px; justify-content:center; padding:0 !important; font-size:12px; font-weight:700; color:#9AA3AD; border-right:1px solid var(--line) !important; border-radius:0; }
+.segi button:last-child{ border-right:0 !important; }
+.segi button::before{ display:none !important; }
+.segi button:hover{ background:#F1F3F6; color:var(--ink); }
+.segi button[aria-pressed="true"][data-s="ja"]{ background:var(--ok-bg); color:var(--ok-ink); }
+.segi button[aria-pressed="true"][data-s="nee"]{ background:var(--bad-bg); color:var(--bad-ink); }
+.segi button[aria-pressed="true"][data-s="onbekend"]{ background:var(--mid-bg); color:var(--mid-ink); }
+.segi button:focus-visible{ outline:2px solid var(--du); outline-offset:-2px; }
+.bron-in .sr3{ gap:3px; }
+
+/* ---------- v94: liggend, Opgave · Oplossing · Data naast elkaar ---------- */
+.page, .bar-in{ max-width:2000px; }
+.lanes.three{ grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); }
+.lanes.three > .ctx-in{ margin:0; position:relative; display:flex; flex-direction:column; }
+.lanes.three .ctx-grid{ grid-template-columns:minmax(0,1fr); gap:var(--G); }
+.lanes.three .ctx-grid .ctxm{ grid-column:auto; }
+.ctx-pair{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--G); }
+@media screen and (min-width:1600px){ .ctx-pair{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+@media print{ .ctx-pair{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+.ctx-pair .t-head, .ctx-pair .t-row{ padding-right:20px; }
+.lanes.three .lane.bu{ padding-left:var(--LPI); }
+.lanes.three .lane.bu .lane-h{ margin-left:0; }
+.lanes.three .cx-doel::before{ display:none; }
+.lanes.three .lane.bu::after{ display:none; }
+.lanes.three > .ctx-in::after{ content:""; position:absolute; top:calc(50% - 5px); left:calc(var(--PL) / -2 - 1px); width:calc(var(--PL) / 2 + 1px); height:10px; background:var(--arrR-sa) right center/10px 10px no-repeat; pointer-events:none; }
+.ar-o{ position:absolute; left:calc(-1 * var(--G2) - 1px); top:22px; width:calc(var(--G2) + 1px); height:8px; background:var(--arrR-bu) right center/8px 8px no-repeat, linear-gradient(var(--ctx),var(--ctx)) left center/calc(100% - 6px) 1.5px no-repeat; pointer-events:none; }
+@media screen and (max-width:1180px){ html:not(.pm) .lanes.three{ grid-template-columns:minmax(0,1fr); } html:not(.pm) .ar-o, html:not(.pm) .lanes.three > .ctx-in::after{ display:none; } }
+.tbl[data-kind="sh"] .t-head, .tbl[data-kind="sh"] .t-row{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+
+/* ---------- v95: kolommen even hoog; tekstvelden in Oplossing en Data vullen de ruimte ---------- */
+.lanes.three .lane > .card{ flex:1 1 auto; }
+.lanes.three .lane > .card:not(.list-card) > .ta{ flex:1 1 auto; }
+.lanes.three .lane > .list-card .list{ flex:1 1 auto; display:flex; flex-direction:column; }
+.lanes.three .lane > .list-card .list-items{ flex:1 1 auto; }
+.lanes.three .lane > .list-card .list-row:last-child:not(.blk){ flex:1 1 auto; display:flex; flex-direction:column; }
+.lanes.three .lane > .list-card .list-row:last-child:not(.blk) > .ta{ flex:1 1 auto; }
+
+/* v96: twee toetsen in Samenhang */
+.checks{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+
+
+/* ---------- v100: Samenhang met alleen Haalbaarheid, over de volle breedte ---------- */
+.checks{ grid-template-columns:minmax(0,1fr); }
+.goalcards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(420px,1fr)); gap:8px; }
+@media screen and (max-width:640px){ html:not(.pm) .goalcards{ grid-template-columns:minmax(0,1fr); } }
+
+/* variant zonder Businessdoelen */
+.goalbiz{ display:none !important; }
+.list[data-kind="doel"] .gl{ display:none; }
+.lanes.three > .ctx-in .ctx-grid{ flex:1 1 auto; }
+.lanes.three > .ctx-in .ctxm{ flex:1 1 auto; }
+.lanes.three > .ctx-in .ctxm > .ta{ flex:1 1 auto; }
+
+/* ---------- v102: twee toetsen in Samenhang, beide richtingen ---------- */
+.checks{ grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+.dt{ gap:6px; }
+.seg button[aria-pressed="true"][data-s="ja, bijstellen"]{ color:var(--mid-ink); }
+.seg button[aria-pressed="true"][data-s="nog niet te zeggen"]{ color:var(--muted); }
+.link-card.dt[data-answer="ja, bijstellen"]{ border-left-color:var(--mid-ink); }
+.link-card.dt[data-answer="nee"]{ border-left-color:var(--ok-ink); }
+@media screen and (max-width:1180px){ html:not(.pm) .checks{ grid-template-columns:minmax(0,1fr); } }
+
+/* ---------- v103: toetsen 50/50; koppelingen subtieler ---------- */
+.checks{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+/* nummerknopjes bij de bron: gekozen = lichte tint in plaats van volle kleur */
+.gchip{ min-width:18px; height:17px; font-size:10.5px; border-color:color-mix(in srgb, var(--c) 45%, #fff); color:color-mix(in srgb, var(--c) 75%, #fff); }
+.gchip[aria-pressed="true"]{ background:color-mix(in srgb, var(--c) 14%, #fff); color:var(--c); border-color:var(--c); font-weight:700; }
+/* in Haalbaarheid: nummers als gewone tekst, oordelen als tekst met een stip */
+.gc-ctx .hl .num{ background:none !important; color:var(--muted); min-width:0; height:auto; padding:0 1px; font-size:11px; font-weight:600; }
+.gc-ctx .hl .num + .num::before{ content:","; margin-right:3px; }
+.gc-ctx .hl-l{ color:var(--muted); }
+.goal-lc .sig{ background:none !important; padding:0 8px 0 0; font-size:11px; color:var(--muted); }
+.goal-lc .sig::before{ content:""; display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:4px; vertical-align:0; background:#C3C9D0; }
+.goal-lc .sig.ok::before{ background:var(--ok-ink); } .goal-lc .sig.bad::before{ background:var(--bad-ink); } .goal-lc .sig.mid::before{ background:#C99A2E; }
+.goal-lc .sig.none::before{ display:none; }
+.gc-ctx .hl{ gap:0; }
+.gc-ctx .hl-l{ margin-right:5px; }
+.gc-ctx .hl .none{ margin-left:0; }
+.gc-ctx[hidden],.gc-row[hidden]{ display:none !important; }
+
+/* ---------- v200: drie blokken naast elkaar, Samenhang als balk eronder ---------- */
+.sframe{ background:var(--paper); border:1px solid var(--line); border-radius:6px; }
+.frame-h .ch{ color:var(--ink); }
+#iters.n2 .sframe{ box-shadow:7px -7px 0 -1px #fff, 7px -7px 0 0 var(--line); }
+#iters.n3 .sframe{ box-shadow:7px -7px 0 -1px #fff, 7px -7px 0 0 var(--line), 14px -14px 0 -1px #fff, 14px -14px 0 0 var(--line); }
+.lane.sa.flat{ background:var(--sa-bg); border:1.25px solid var(--sa); border-radius:5px; }
+.lane.sa.flat .lane-h{ display:flex; align-items:center; gap:8px; margin:0 0 6px; }
+.lanes.two::before, .lanes.two::after, .lane.sa.flat::before, .lane.sa.flat::after,
+.lane.bu::after, .lane.du::after, .s2v{ display:none !important; }
+.frame-b{ padding:0 14px; }
+.s2{ margin:var(--G2) 0 0; }
+.iter.is-last .s2-go{ display:inline-block; }
+.checks{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.sblk.wide{ grid-column:1 / -1; }
+@media screen and (max-width:1180px){ html:not(.pm) .checks{ grid-template-columns:minmax(0,1fr); } }
+
+/* tweede vraag binnen hetzelfde onderdeel */
+.card > .qrow + .ta + .qrow{ margin-top:8px; }
+
+/* koppeling via nummers in plaats van aanvinken */
+.numin{ width:76px; height:19px; border:1px solid var(--fld); border-radius:4px; background:#fff; padding:0 5px; font-size:11.5px; color:var(--ink); }
+.numin::placeholder{ color:var(--ph); font-style:italic; opacity:1; }
+.numin:hover{ border-color:var(--fld-h); }
+.numin:focus{ outline:none; border-color:var(--c); box-shadow:0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+.numin.bad{ border-color:var(--bad-ink); background:var(--bad-bg); }
+
+/* oordelen bij de bron in woorden in plaats van tekens */
+.segi button{ width:auto; padding:0 7px !important; font-weight:400; }
+.segi button[aria-pressed="true"]{ font-weight:700; }
+.bron-in .sr-c .lbl{ width:76px; }
+
+/* signaal over de randvoorwaarden in Haalbaarheid */
+.rv-sig{ margin:0 0 6px; font-size:11.5px; color:var(--muted); }
+.rv-sig .on{ color:var(--ok-ink); } .rv-sig .off{ color:var(--mid-ink); }
+.rv-sig:empty{ display:none; }
+
+/* oordeel zonder toelichting */
+.flag{ font-size:10.5px; font-weight:700; line-height:1.5; color:var(--chg-ink); background:var(--chg-bg); border:1px solid var(--chg); border-radius:3px; padding:0 5px; white-space:nowrap; }
+.flag[hidden]{ display:none !important; }
+.gc-oord{ grid-template-columns:52px minmax(0,1fr) auto; }
+
+/* antwoorden van Terugkoppeling en Besluit */
+.dt .seg button[aria-pressed="true"][data-s="uitvoerbaar"]{ color:var(--ok-ink); }
+.dt .seg button[aria-pressed="true"][data-s="bijstellen"]{ color:var(--mid-ink); }
+.dt .seg button[aria-pressed="true"][data-s="niet uitvoerbaar"]{ color:var(--bad-ink); }
+.link-card.dt[data-answer="uitvoerbaar"]{ border-left-color:var(--ok-ink); }
+.link-card.dt[data-answer="bijstellen"]{ border-left-color:var(--mid-ink); }
+.link-card.dt[data-answer="niet uitvoerbaar"]{ border-left-color:var(--bad-ink); }
+.link-card.bs{ margin-top:2px; }
+
+@media print{ .flag{ display:none !important; } .rv-sig{ color:#5F6B76; } }
+/* de koppeling loopt nu via nummers: de oude haken en pijlen in het Data-blok vervallen,
+   en de ruimte die daarvoor was gereserveerd komt terug bij de invulvakken */
+.cx-bron::before, .cx-du::before, .cx-du::after, .lanes.three > .ctx-in::after{ display:none !important; }
+.lanes.three .lane.du{ padding-right:var(--LPI); }
+
+
+/* ---------- v210: geen omsluitende blokken; de groep is herkenbaar aan de kleur van de onderdelen ---------- */
+.ctx-in, .lane.bu, .lane.du, .lane.sa.flat{ background:none; border:0; border-radius:0; padding:0; }
+.lanes.three > .ctx-in, .lanes.three .lane.bu, .lanes.three .lane.du{ padding:0; }
+.ctx-in{ display:flex; flex-direction:column; }
+.ctx-in > .box-h, .lane > .lane-h{ margin:0 0 7px; padding:0 0 4px; border-bottom:2px solid var(--c); }
+.ctx-in > .box-h{ --c:var(--ctx); }
+.lane.bu > .lane-h{ --c:var(--bu); } .lane.du > .lane-h{ --c:var(--du); } .lane.sa.flat > .lane-h{ --c:var(--sa); }
+.ctx-in > .box-h .ch, .lane > .lane-h{ color:var(--c); }
+.lane.sa.flat{ margin-top:var(--G2); }
+.lane.sa.flat > .lane-h{ display:flex; align-items:center; gap:8px; }
+/* de onderdelen dragen de kleur van hun groep */
+.card{ background:color-mix(in srgb, var(--c) 7%, #fff); }
+.ctx-grid > .card{ --c:var(--ctx); }
+.list-card{ box-shadow:5px 5px 0 -1px color-mix(in srgb, var(--c) 7%, #fff), 5px 5px 0 0 var(--c); }
+.ar-o{ top:38px; }
+.link-card{ background:#fff; }
+/* de pijl tussen twee kolommen loopt nu over de volle tussenruimte */
+.ar-h{ width:calc(var(--G2) + 2px); }
+.ar-o{ left:calc(-1 * var(--G2) - 1px); }
+@media screen and (max-width:1180px){ html:not(.pm) .lane.sa.flat{ margin-top:0; } }
+/* de gekoppelde databron bij een beschrijving of verkenning: de naam zelf, niet het nummer */
+.srcsel{ height:20px; padding:0 3px; font-size:11.5px; max-width:230px; border-radius:4px; }
+.srcsel.empty{ color:var(--ph); }
+
+
+/* ---------- v211: geen koppen; de groep is alleen nog aan de kleur te herkennen ---------- */
+.ctx-in{ --cbg:var(--ctx-bg); } .lane.bu{ --cbg:var(--bu-bg); }
+.lane.du{ --cbg:var(--du-bg); } .lane.sa.flat{ --cbg:var(--sa-bg); }
+.card{ background:var(--cbg, #fff); }
+.list-card{ box-shadow:5px 5px 0 -1px var(--cbg), 5px 5px 0 0 var(--c); }
+.link-card{ background:#fff; }
+/* de pijl tussen de kolommen wijst nu naar het eerste onderdeel, niet meer naar een kop */
+.ar-o{ top:14px; }
+
+/* ---------- v212: ook de laatste pijlen weg; de samenhang zit in de inhoud, niet in de opmaak ---------- */
+.ar-o, .ar-h, .ar-v{ display:none !important; }
+
+/* ---------- v214: voorbeeld, grens en design requirement achter de informatieknop ---------- */
+.qrow .help{ font-size:12px; line-height:1.45; color:var(--ink); }
+.qrow .help > b:first-child{ color:var(--hint); }
+.qrow .help i{ display:block; margin-top:3px; color:var(--muted); }
+.dr-note{ display:block; margin-top:5px; padding-top:4px; border-top:1px solid var(--line); font-size:11.5px; color:var(--muted); }
+.dr-note b{ color:var(--c); font-weight:700; }
+
+/* ---------- v216: geen kader om het canvas; alles over iteraties staat in de werkbalk ---------- */
+.sframe{ background:none; border:0; border-radius:0; padding:0; box-shadow:none !important; }
+#iters.n2 .sframe, #iters.n3 .sframe{ box-shadow:none !important; }
+.frame-h.iter-bar{ display:none; }
+.frame-b{ padding:0; }
+#iters{ margin:10px 0 0; }
+.it-ctl{ display:inline-flex; align-items:center; gap:4px; }
+.it-ctl .iter-meta{ display:inline-flex; align-items:center; gap:4px; }
+.it-ctl .iter-no{ font-weight:700; color:var(--sa); white-space:nowrap; }
+.it-ctl .it-d{ margin-left:6px; }
+.stack-h .iter-rm{ margin-left:0; }
+
+/* ---------- v222: onderdelen rekken niet mee; elke kolom is zo hoog als haar eigen inhoud ---------- */
+.lanes.three .lane > .card,
+.lanes.three .lane > .card:not(.list-card) > .ta,
+.lanes.three .lane > .list-card .list,
+.lanes.three .lane > .list-card .list-items,
+.lanes.three .lane > .list-card .list-row:last-child:not(.blk),
+.lanes.three .lane > .list-card .list-row:last-child:not(.blk) > .ta,
+.lanes.three > .ctx-in .ctx-grid,
+.lanes.three > .ctx-in .ctxm,
+.lanes.three > .ctx-in .ctxm > .ta{ flex:0 0 auto; }
+.lanes.three .lane > .list-card .list,
+.lanes.three .lane > .list-card .list-row:last-child:not(.blk){ display:block; }
+.lanes.two, .ctx-grid, .checks{ align-items:start; }
+
+/* ---------- v223: koppeling met echo, oordelen als keuzelijst ---------- */
+.numecho{ margin:1px 0 3px; font-size:11px; line-height:1.35; color:var(--muted); }
+.numecho b{ color:var(--du); font-weight:700; }
+.numecho .sep2{ color:var(--line); }
+.numecho[hidden]{ display:none !important; }
+.sr-c .oordeel{ height:22px; padding:0 2px 0 4px; font-size:11.5px; border-radius:4px; flex:1 1 auto; min-width:0; }
+.sr-c .oordeel.empty{ color:var(--ph); }
+.sr-c .oordeel[data-v="ja"]{ color:var(--ok-ink); font-weight:600; }
+.sr-c .oordeel[data-v="nee"]{ color:var(--bad-ink); font-weight:600; }
+.sr-c .oordeel[data-v="onbekend"]{ color:var(--mid-ink); font-weight:600; }
+.bron-in .sr3{ gap:4px; }
+.bron-in .sr-c{ gap:6px; }
+@media print{ .sr-c .oordeel{ border-color:transparent; background:none; padding-left:0; } }
+
+/* ---------- v225: geen gestapelde kaarten meer bij de lijstonderdelen ---------- */
+.list-card{ box-shadow:none !important; }
+.legend .lg-list{ box-shadow:none; }
+
+/* ---------- v226: de drie oordelen staan onder de bron, als gekleurde bolletjes met het woord ---------- */
+.bron-in{ display:block !important; }
+.bron-in .sr3{ display:flex; flex-direction:column; gap:3px; margin:6px 0 0; }
+.bron-in .sr-c{ display:flex; align-items:center; gap:10px; }
+.bron-in .sr-c .lbl{ width:78px; text-align:right; font-size:11.5px; color:var(--ink); margin:0; }
+.bron-in .sr3 .seg{ display:flex; flex-wrap:nowrap; gap:0 14px; padding:0; }
+.seg.dots button::before, .seg.dots button::after{ display:none !important; content:none !important; }
+.seg.dots button{ display:inline-flex; align-items:center; gap:5px; width:auto; padding:0 !important; font-weight:400; color:var(--muted); }
+.seg.dots button .dot{ width:11px !important; height:11px !important; border-radius:50% !important; border-width:1.5px !important; border-style:solid !important; border-color:var(--fld-h) !important; background-color:#fff !important; flex:0 0 auto; }
+.seg.dots button:hover .dot{ border-color:var(--c); }
+.seg.dots button[aria-pressed="true"]{ font-weight:700; }
+.seg.dots button[aria-pressed="true"] .dot{ border-color:currentColor !important; background-color:currentColor !important; }
+.seg.dots button[aria-pressed="true"][data-s="ja"]{ color:var(--ok-ink); }
+.seg.dots button[aria-pressed="true"][data-s="nee"]{ color:var(--bad-ink); }
+.seg.dots button[aria-pressed="true"][data-s="onbekend"]{ color:var(--mid-ink); }
+@media screen and (max-width:640px){ html:not(.pm) .bron-in .sr-c{ flex-wrap:wrap; } html:not(.pm) .bron-in .sr-c .lbl{ width:auto; text-align:left; } }
+@media print{ .seg.dots button{ color:#5F6B76; } .seg.dots button[aria-pressed="true"]{ color:var(--ink); } }
+
+/* ---------- v227: de drie oordelen op één regel onder de bron ---------- */
+.bron-in .sr3{ display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:3px 16px; margin:7px 0 0; }
+.cyc{ display:inline-flex; align-items:center; gap:6px; margin:0; padding:1px 0; border:0; background:none;
+  font-family:inherit; font-size:11.5px; line-height:1.5; color:var(--muted); cursor:pointer; white-space:nowrap; }
+.cyc .cl{ color:var(--ink); }
+.cyc .dot{ width:11px; height:11px; border-radius:50%; border:1.5px solid var(--fld-h); background:#fff; flex:0 0 auto; }
+.cyc .cv{ font-weight:700; color:var(--ph); font-style:italic; }
+.cyc:hover .dot{ border-color:var(--c); }
+.cyc:focus-visible{ outline:2px solid var(--c); outline-offset:2px; border-radius:3px; }
+.cyc[data-v="ja"] .dot{ background:var(--ok-ink); border-color:var(--ok-ink); }
+.cyc[data-v="nee"] .dot{ background:var(--bad-ink); border-color:var(--bad-ink); }
+.cyc[data-v="onbekend"] .dot{ background:var(--mid-ink); border-color:var(--mid-ink); }
+.cyc[data-v="ja"] .cv{ color:var(--ok-ink); font-style:normal; }
+.cyc[data-v="nee"] .cv{ color:var(--bad-ink); font-style:normal; }
+.cyc[data-v="onbekend"] .cv{ color:var(--mid-ink); font-style:normal; }
+/* vaste kolommen: welk antwoord je ook kiest, er verspringt niets */
+/* links uitgelijnd, met vaste kolombreedtes op maat van het langste antwoord,
+   zodat er niets verspringt en er geen ruimte over de volle breedte wordt uitgesmeerd */
+.bron-in .sr3{ display:grid !important; grid-template-columns:144px 140px 122px; justify-content:start; gap:2px 12px; }
+.cyc{ justify-content:flex-start; gap:4px !important; padding:1px 3px !important; border-radius:6px; }
+.cyc[data-v=""] .cv{ color:var(--hint); font-style:normal; font-weight:600; }
+.cyc:hover{ background:color-mix(in srgb, var(--c) 8%, transparent); }
+.cyc:hover .cv{ color:var(--c); }
+@media print{ .cyc{ color:var(--ink); } .cyc .cv{ color:var(--ink); } }
+
+/* ---------- v232: de koppeling bij een beschrijving is dezelfde kiesknop als de oordelen ---------- */
+.srcsel{ max-width:250px; }
+.srcsel .cv{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.srcsel:not([data-v=""]) .dot{ background:var(--c); border-color:var(--c); }
+.srcsel:not([data-v=""]) .cv{ color:var(--c); font-weight:700; font-style:normal; }
+@media print{ .srcsel .cv{ color:var(--ink); } }
+
+/* ---------- v233: rijen zijn te verslepen ---------- */
+.grip{ border:0; background:none; padding:0; margin:0 3px 0 -2px; width:13px; cursor:grab;
+  color:var(--fld); font-size:12px; line-height:1; letter-spacing:-1px; }
+.grip:hover{ color:var(--c); }
+.grip:active{ cursor:grabbing; }
+.grip:focus-visible{ outline:2px solid var(--c); outline-offset:1px; border-radius:3px; color:var(--c); }
+.list-row.dragging{ opacity:.4; }
+.list-row.drop-before{ box-shadow:0 -2px 0 0 var(--c); }
+.list-row.drop-after{ box-shadow:0 2px 0 0 var(--c); }
+@media print{ .grip{ display:none !important; } }
+
+/* ---------- v234: Haalbaarheid compacter; de herkomst staat er impliciet boven ---------- */
+.src-sig, .rv-sig{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px;
+  margin:0 0 4px; font-size:11.5px; line-height:1.5; color:var(--muted); }
+.src-sig[hidden], .rv-sig:empty{ display:none !important; }
+.sig-l{ font-weight:700; color:var(--sa); }
+.src-sig .sig{ padding:0; border:0; background:none; }
+.goal-lc{ gap:3px; padding:5px 8px 6px; }
+.gc-top{ display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; padding-bottom:0; border-bottom:0; }
+.gc-top .link-no{ flex:none; }
+.gc-top .mirror{ flex:1 1 220px; min-width:0; border-bottom:0; padding:0; font-weight:600; }
+.gc-top .seg{ flex:none; padding:0; gap:0 10px; }
+.goal-lc .oord{ margin-top:1px; }
+
+/* ---------- v235: ronde keuzerondjes, zodat de oordelen overal hetzelfde aanvoelen ---------- */
+.seg button::before{ border-radius:50% !important; width:11px !important; height:11px !important; }
+.seg button[aria-pressed="true"]::before{ box-shadow:none !important; }
+
+/* ---------- v236: één tussenruimte, ook binnen de Samenhangbalk ---------- */
+.lane.sa.flat{ background:none !important; border:0 !important; padding:0 !important; }
+
+/* ---------- v238: meer lucht voor de Samenhang, oordeel naast het doel, koppelen is een aanbod ---------- */
+.lane.sa.flat{ margin-top:var(--G2) !important; }
+/* het oordeel staat direct naast het analysedoel, links uitgelijnd */
+.gc-top .mirror{ flex:0 1 auto !important; }
+.gc-top .seg{ margin-left:2px; }
+/* één doel per regel, zodat het oordeel naast het doel past */
+.goalcards{ grid-template-columns:minmax(0,1fr) !important; }
+/* een koppeling is een aanbod, geen verplichting: grijs tot hij gebruikt wordt */
+.srcsel.empty .cv{ color:var(--muted) !important; font-weight:400 !important; }
+.srcsel.empty .dot{ display:none; }
+.srcsel.empty:hover .cv{ color:var(--c) !important; }
+.gl-l{ color:var(--muted); }
+/* zolang er niets gekoppeld is, staat er alleen het aanbod */
+.gl:has(.srcsel.empty) .gl-l{ display:none; }
+
+/* ---------- v240: Haalbaarheid en Terugkoppeling onder elkaar, Vervolgstappen ernaast ---------- */
+.checks{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; }
+.sblk.wide{ grid-column:1 !important; grid-row:1; }
+.checks > .card[data-name="Terugkoppeling naar het probleem"]{ grid-column:2; grid-row:1; }
+@media screen and (max-width:1180px){
+ html:not(.pm) .checks > .card{ grid-column:1 !important; grid-row:auto !important; } }
+
+/* ---------- v249: de regel onder de balk toont de conclusie ---------- */
+.s2.v-go{ color:var(--ok-ink); }
+.s2.v-go::before, .s2.v-go::after{ border-top-color:var(--ok-ink); }
+.s2.v-go .s2-t{ background:#fff; border:1px solid var(--ok-ink); border-radius:4px; padding:2px 8px; }
+.s2.v-stop{ color:var(--bad-ink); }
+.s2.v-stop::before, .s2.v-stop::after{ border-top-color:var(--bad-ink); }
+.s2.v-stop .s2-t{ background:#fff; border:1px solid var(--bad-ink); border-radius:4px; padding:2px 8px; }
+.s2.v-go .badge, .s2.v-stop .badge{ color:inherit; border-color:currentColor; }
+@media print{ .s2.v-go .s2-t, .s2.v-stop .s2-t{ border:0; padding:0; } }
+
+/* ---------- v260: de drie kolommen zijn even hoog ---------- */
+.lanes.two.three{ align-items:stretch; }
+.lanes.two.three > .ctx-in > .ctx-grid{ flex:1 1 auto; display:flex; flex-direction:column; align-items:stretch; }
+/* elk onderdeel houdt zijn eigen hoogte; het restant tot de hoogste kolom
+   wordt in gelijke delen over de onderdelen verdeeld, zodat even grote blokken
+   even groot blijven */
+.lanes.two.three > .ctx-in > .ctx-grid > .card,
+.lanes.two.three > .lane.bu > .card,
+.lanes.two.three > .lane.du > .card{ flex:1 1 auto; display:flex; flex-direction:column; }
+/* de extra pixels gaan naar het invulgedeelte, niet naar witruimte onderin */
+.lanes.two.three > .ctx-in > .ctx-grid > .card > .ta,
+.lanes.two.three > .lane.bu > .card > .ta,
+.lanes.two.three > .lane.du > .card > .ta{ flex:1 1 auto; }
+.lanes.two.three > .ctx-in > .ctx-grid > .card > .tbl-wrap,
+.lanes.two.three > .ctx-in > .ctx-grid > .card > .list,
+.lanes.two.three > .lane.du > .card > .list{ flex:1 1 auto; display:flex; flex-direction:column; }
+.lanes.two.three > .ctx-in > .ctx-grid > .card .list-add,
+.lanes.two.three > .ctx-in > .ctx-grid > .card .tbl-add,
+.lanes.two.three > .lane.du > .card .list-add{ margin-top:auto; }
+</style></head>
+<body>
+<div class="bar" id="bar"><div class="bar-in">
+ <h1 class="brand">BU–DU Canvas</h1>
+ <span class="state"><span class="savest" id="savest" role="status" aria-live="polite"></span><button type="button" class="undo" id="undobtn" hidden>Ongedaan maken</button></span>
+ <div class="acts">
+  <label class="tg" title="Toon of verberg de codes van de design requirements"><input type="checkbox" id="drtoggle"> DR-codes</label>
+  <button type="button" class="tbtn" id="savebtn" title="Download het canvas met je invulling als .html-bestand. Open dat bestand in de browser om verder te werken of deel het.">Bestand opslaan</button>
+  <button type="button" class="tbtn warn" id="clearbtn" title="Alles wissen en met een leeg canvas beginnen">Leegmaken</button>
+ </div>
+</div></div>
+<main class="page">
+
+
+<div class="sheet">
+<div class="stack-h"><div class="meta"><input class="in" id="m1" autocomplete="off" placeholder="Project of referentie" aria-label="Project of referentie" title="Project of referentie"></div><span class="it-ctl" id="itctl"></span><span class="tabs-l">Ga naar</span><div class="tabs" id="itabs" role="tablist" aria-label="Iteraties"></div><button type="button" class="newiter" id="newiter">+ nieuwe iteratie</button></div>
+<div id="iters" class="stack"><div class="iter" data-n="1"><section class="sframe">
+ <div class="frame-h iter-bar"><span class="iter-meta"><span class="iter-no">Iteratie 1</span></span></div>
+ <div class="frame-b">
+  <div class="adj card"><div class="card-h"><span class="nm">Wat is bijgesteld, waarom, en wat is afgesproken?</span><span class="badge" title="Design requirement N4">N4</span></div><textarea class="ta" id="adj" rows="1" aria-label="Wat is bijgesteld ten opzichte van de vorige iteratie?"></textarea></div>
+  <div class="lanes two three">
+   <section class="ctx-in"><div class="ctx-grid">
+ <div class="card ctxm" data-name="Achtergrond"><div class="card-h"><span class="nm">Achtergrond</span><span class="badge" title="Design requirement BU1 · BU2">BU1 · BU2</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><label class="q" for="f1">Beschrijf het probleem, voor wie het speelt, wat een oplossing oplevert en welke kennis er al is.</label><button type="button" class="ib" id="ibh-ach" aria-expanded="false" aria-controls="h-ach" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-ach" role="note"><b>Voorbeeld</b> · Wij houden toezicht op bedrijven en kunnen er jaarlijks één op de vijf bezoeken. De selectie gaat nu op branche en op hoe lang het geleden is: bij zeven van de tien bezoeken blijkt niets mis, terwijl die capaciteit elders harder nodig is.<span class="dr-note"><b>BU1 · BU2</b> · het probleem, het doel en de verwachte waarde apart vastleggen, met wat er al bekend is</span></div></div><textarea class="ta" id="f1" rows="1"></textarea></div>
+ <div class="card tbl-card" data-name="Stakeholders"><div class="card-h"><span class="nm">Stakeholders</span><span class="badge" title="Design requirement BU5">BU5</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><p class="q">Benoem de betrokkenen en hun rol, bijvoorbeeld de opdrachtgever, degene die de uitkomst valideert, de domeinexpert en de beheerder van de data.</p><button type="button" class="ib" id="ibh-sth" aria-expanded="false" aria-controls="h-sth" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-sth" role="note"><b>Voorbeeld</b> · Hoofd Toezicht — opdrachtgever. Senior inspecteur — validator.<span class="dr-note"><b>BU5</b> · vastleggen wie betrokken is, met welke rol en welke kennis</span></div></div><div class="tbl" data-kind="sh"><div class="t-head n2"><span>Naam</span><span>Rol</span></div><div class="t-items"></div><button type="button" class="list-add tbl-add">+ stakeholder toevoegen</button></div></div>
+ <div class="card tbl-card" data-name="Terminologie"><div class="card-h"><span class="nm">Terminologie</span><span class="badge" title="Design requirement BU1">BU1</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><p class="q">Leg vast welke begrippen eenduidig moeten zijn en wat zij betekenen.</p><button type="button" class="ib" id="ibh-trm" aria-expanded="false" aria-controls="h-trm" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-trm" role="note"><b>Voorbeeld</b> · Overtreding — een bij een bezoek vastgestelde afwijking die tot een maatregel leidt; een waarschuwing zonder maatregel telt niet mee.<span class="dr-note"><b>BU1</b> · begrippen en regels eenduidig vastleggen, inclusief de uitzonderingen</span></div></div><div class="tbl" data-kind="bg"><div class="t-head n2"><span>Begrip</span><span>Betekenis</span></div><div class="t-items"></div><button type="button" class="list-add tbl-add">+ begrip toevoegen</button></div></div>
+</div></section>
+   <div class="lane bu"><div class="card" data-name="Beoogde toepassing"><div class="card-h"><span class="nm">Beoogde toepassing</span><span class="badge" title="Design requirement BU2 · BU7 · BU8">BU2 · BU7 · BU8</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><label class="q" for="f2">Beschrijf de beoogde toepassing, het besluit of de handeling die daarvan afhangt, en de beoogde soort analyse of model.</label><button type="button" class="ib" id="ibh-toe" aria-expanded="false" aria-controls="h-toe" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-toe" role="note"><b>Voorbeeld</b> · Een maandelijkse ranglijst van bedrijven in het inspectiesysteem. Besluit dat eraan hangt: welke bedrijven de planner die maand bezoekt. Classificatiemodel dat per bedrijf de kans op een overtreding schat.<span class="dr-note"><b>BU2 · BU7 · BU8</b> · de verwachte output en levervorm vastleggen, met de beoogde analysemethode</span></div></div><textarea class="ta" id="f2" data-single rows="1"></textarea></div><div class="card list-card" data-name="Analysedoelen"><div class="card-h"><span class="nm">Analysedoelen</span><span class="badge" title="Design requirement BU3 · BU4">BU3 · BU4</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><p class="q">Vertaal het businessdoel naar analysedoelen, met per doel een businesscriterium en een analysecriterium.</p><button type="button" class="ib" id="ibh-doe" aria-expanded="false" aria-controls="h-doe" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-doe" role="note"><b>Voorbeeld</b> · Doel: per bedrijf de kans schatten dat een bezoek een overtreding oplevert. Businesscriterium: bij de helft van de bezoeken wordt een overtreding vastgesteld, nu is dat drie op de tien. Analysecriterium: de bovenste 20% van de ranglijst bevat minstens de helft van alle overtreders.<i>Niet hier: deelproducten of tussenresultaten onderweg — die legt het canvas niet vast.</i><span class="dr-note"><b>BU3 · BU4</b> · businessdoel en analysedoel naast elkaar zetten, met onderscheiden succescriteria</span></div></div><div class="list" data-kind="doel"><div class="list-items"></div><button type="button" class="list-add">+ analysedoel</button></div></div><div class="card" data-name="Randvoorwaarden"><div class="card-h"><span class="nm">Randvoorwaarden</span><span class="badge" title="Design requirement BU6 · S1">BU6 · S1</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><label class="q" for="f3">Bepaal de scope, de opleverdatum, de capaciteit en de kosten.</label><button type="button" class="ib" id="ibh-rv1" aria-expanded="false" aria-controls="h-rv1" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-rv1" role="note"><b>Voorbeeld</b> · Alleen bedrijven in het eigen werkgebied, met de bezoeken van de laatste vijf jaar als trainingsdata. Werkend prototype voor de zomer. Eén data scientist, twee dagen per week.<i>Niet hier: wat het oplevert — dat hoort bij Achtergrond; wat het kost staat hier.</i><span class="dr-note"><b>BU6 · S1</b> · scope, planning en middelen vroeg expliciet maken; kosten voor de haalbaarheidsafweging</span></div></div><textarea class="ta" id="f3" data-single rows="1"></textarea></div><div class="card" data-name="Regels en risico’s"><div class="card-h"><span class="nm">Regels en risico’s</span><span class="badge" title="Design requirement BU6">BU6</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><label class="q" for="f4">Benoem de geldende regels, de risico’s en de juridische of privacytoetsen die van toepassing zijn.</label><button type="button" class="ib" id="ibh-rv2" aria-expanded="false" aria-controls="h-rv2" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-rv2" role="note"><b>Voorbeeld</b> · Risico dat kleine bedrijven structureel bovenaan komen omdat er meer over ze is vastgelegd. De verdeling over bedrijfsgrootte wordt vóór ingebruikname getoetst.<span class="dr-note"><b>BU6</b> · beperkingen, risico’s, privacy en ethiek vroeg expliciet maken</span></div></div><textarea class="ta" id="f4" data-single rows="1"></textarea></div></div>
+   <div class="lane du"><div class="card list-card cx-bron" data-name="Databronnen"><div class="card-h"><span class="nm">Databronnen</span><span class="badge" title="Design requirement DU1 · DU2 · DU6">DU1 · DU2 · DU6</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><p class="q">Benoem per analysedoel de benodigde bron en beoordeel of deze beschikbaar is, gebruikt mag worden en van voldoende kwaliteit is.</p><button type="button" class="ib" id="ibh-brn" aria-expanded="false" aria-controls="h-brn" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-brn" role="note"><b>Voorbeeld</b> · Inspectiesysteem, wekelijkse export — beschikbaar ja, toegestaan ja, kwaliteit nee: bij bezoeken van vóór 2021 ontbreekt de uitkomst, dus de bruikbare historie is vier jaar.<i>Niet hier: welke velden je eruit haalt — dat is Databeschrijving.</i><span class="dr-note"><b>DU1 · DU2 · DU6</b> · bronnen koppelen aan de doelen, en toegang en kwaliteit vroeg beoordelen</span></div></div><div class="list" data-kind="bron"><div class="list-items"></div><button type="button" class="list-add">+ databron toevoegen</button></div></div><div class="card list-card cx-du" data-name="Databeschrijving"><div class="card-h"><span class="nm">Databeschrijving</span><span class="badge" title="Design requirement DU3 · DU4">DU3 · DU4</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><p class="q">Beschrijf de kenmerken die uit de bron worden gehaald, hun betekenis en het niveau waarop zij zijn vastgelegd.</p><button type="button" class="ib" id="ibh-bsc" aria-expanded="false" aria-controls="h-bsc" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-bsc" role="note"><b>Voorbeeld</b> · Uit het inspectiesysteem: bedrijfsnummer, datum bezoek, soort bezoek, uitkomst en maatregel. Eén rij per bezoek, ongeveer 12.000 per jaar; een bedrijf komt meerdere keren voor. De uitkomst is de doelvariabele.<i>Niet hier: wat je in de data aantreft — dat is Dataverkenning.</i><span class="dr-note"><b>DU3 · DU4</b> · vastleggen welke data-elementen relevant zijn, waarom, en wat ze betekenen</span></div></div><div class="list" data-kind="desc"><div class="list-items"></div><button type="button" class="list-add">+ beschrijving toevoegen</button></div></div><div class="card list-card cx-du last" data-name="Dataverkenning"><div class="card-h"><span class="nm">Dataverkenning</span><span class="badge" title="Design requirement DU5">DU5</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><p class="q">Leg vast wat een eerste verkenning van de data oplevert en wat dat betekent voor de analysedoelen.</p><button type="button" class="ib" id="ibh-vrk" aria-expanded="false" aria-controls="h-vrk" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-vrk" role="note"><b>Voorbeeld</b> · Vier op de tien bedrijven zijn nog nooit bezocht. Voor die groep is er geen historie, terwijl het model daar juist op leunt.<span class="dr-note"><b>DU5</b> · eerste inzichten, patronen en beperkingen vastleggen</span></div></div><div class="list" data-kind="insi"><div class="list-items"></div><button type="button" class="list-add">+ verkenning toevoegen</button></div></div></div>
+  </div>
+  <div class="lane sa flat"><div class="checks">
+ <div class="card s-card sblk wide" data-name="Haalbaarheid van de doelen"><div class="card-h"><span class="nm">Haalbaarheid van de doelen</span><span class="badge" title="Design requirement S1 · S3">S1 · S3</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><p class="q">Beoordeel per analysedoel of dit te realiseren is binnen de randvoorwaarden en met de beschikbare data, en licht toe waarop dat oordeel berust.</p><button type="button" class="ib" id="ibh-hbh" aria-expanded="false" aria-controls="h-hbh" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-hbh" role="note"><b>Voorbeeld</b> · Doel 1: deels. Met vier jaar historie is een model te trainen, maar alleen voor bedrijven die al eens zijn bezocht; voor de rest valt het terug op het branchegemiddelde. De uitkomst is een rangschikking, geen harde voorspelling.<span class="dr-note"><b>S1 · S3</b> · doel, data, randvoorwaarden en kosten samen op haalbaarheid beoordelen</span></div></div><p class="hintline"><span class="codes"><span class="cbu">BU2 · BU3 · BU4 · BU7 · BU8</span> <span class="arr">↔</span> <span class="cdu">DU1 · DU2 · DU3 · DU6</span></span></p><div class="goalcards"></div></div>
+ <div class="card s-card sblk" data-name="Terugkoppeling naar het probleem"><div class="card-h"><span class="nm">Terugkoppeling naar het probleem</span><span class="badge" title="Design requirement S2 · S3">S2 · S3</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><p class="q">Beoordeel of het project uitvoerbaar is, of dat de oordelen en de databevindingen aanleiding geven het probleem, de analysedoelen, de beoogde toepassing of de randvoorwaarden aan te passen. Leg vast wat moet veranderen om tot een uitvoerbaar project te komen.</p><button type="button" class="ib" id="ibh-tkp" aria-expanded="false" aria-controls="h-tkp" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-tkp" role="note"><b>Voorbeeld</b> · Bijstellen: het model leert alleen van bedrijven die we al bezochten en versterkt zo de bestaande selectie. Nieuwe vraag: welke nooit bezochte bedrijven lijken op bedrijven met overtredingen? Scope beperken tot de branches met voldoende historie, en de ontbrekende uitkomsten laten aanvullen.<span class="dr-note"><b>S2 · S3</b> · wat de data laat zien laten terugwerken op de vraag</span></div></div><p class="hintline"><span class="codes"><span class="cbu">BU2 · BU3 · BU7</span> <span class="arr">↔</span> <span class="cdu">DU4 · DU5</span></span></p><div class="link-card dt goal-lc" data-answer=""><div class="gc-top"><span class="link-no">Oordeel</span><div class="seg n3" role="group" aria-label="Is het project uitvoerbaar of moet er iets worden aangepast?"><button type="button" aria-pressed="false" data-s="uitvoerbaar">uitvoerbaar</button><button type="button" aria-pressed="false" data-s="bijstellen">bijstellen</button><button type="button" aria-pressed="false" data-s="niet uitvoerbaar">niet uitvoerbaar</button></div></div><textarea class="ta sm" rows="2" placeholder="Toelichting" aria-label="Toelichting bij de terugkoppeling"></textarea></div></div>
+
+ </div></div>
+  <p class="s2"><i class="s2v s2v-l" aria-hidden="true"></i><span class="s2-t"><b>Bij onvoldoende samenhang:</b> andere bron, levering aanpassen, verkleinen of faseren, vraag bijstellen of niet uitvoeren, in overleg met de opdrachtgever.</span><button type="button" class="s2-go">+ nieuwe iteratie</button><span class="badge" title="Design requirement S2">S2</span><i class="s2v s2v-r" aria-hidden="true"></i></p>
+ </div></section></div></div>
+<div class="legend" aria-label="Legenda">
+ <span class="lg"><i class="lg-card"></i>Onderdeel: naam · vraag · invulvak</span>
+ <span class="lg lg-dr"><span class="badge lg-badge">BU1</span>Design requirement van dit onderdeel</span>
+ <span class="lg lg-dr"><span class="codes"><span class="cbu">BU1</span> <span class="arr">↔</span> <span class="cdu">DU4</span></span>Requirements uit BU en DU die hier samenkomen</span>
+ <span class="lg"><span class="chg lg-chg">gewijzigd</span>Gewijzigd t.o.v. vorige iteratie</span>
+</div>
+</div>
+
+<details class="bg ih"><summary>Achtergrond: welke design requirement onder welk onderdeel ligt</summary>
+ <div class="bg-b"><p class="sub">Het canvas wordt samen ingevuld. Wat niet past bij de opdracht, blijft leeg. Achter de informatieknop bij elk onderdeel staat een voorbeeld van een ingevuld antwoord en de design requirement die eronder ligt; de voorbeelden vormen samen één casus.</p><table class="tb ih-t"><thead><tr><th scope="col">DR</th><th scope="col">Onderdeel</th><th scope="col">Design requirement in gewone taal</th></tr></thead><tbody><tr class="ih-g"><th colspan="3" scope="rowgroup">Probleem · waarom en voor wie</th></tr><tr><td class="ih-c"><span class="badge">BU1 · BU2</span></td><th scope="row">Achtergrond</th><td>Leg het probleem, de aanleiding en de verwachte waarde vast, naast wat er al bekend is aan kennis en werkwijzen.</td></tr><tr><td class="ih-c"><span class="badge">BU5</span></td><th scope="row">Stakeholders</th><td>Leg vast wie betrokken is, met welke rol en kennis, en hoe de afstemming verloopt.</td></tr><tr><td class="ih-c"><span class="badge">BU1</span></td><th scope="row">Terminologie</th><td>Leg vast wat begrippen betekenen, zodat business en team hetzelfde bedoelen.</td></tr><tr class="ih-g"><th colspan="3" scope="rowgroup">Oplossing · wat en hoe, van probleem naar data</th></tr><tr><td class="ih-c"><span class="badge">BU2 · BU7 · BU8</span></td><th scope="row">Beoogde toepassing</th><td>Leg de verwachte output, de levervorm en de eisen aan het resultaat vast, met een analysemethode die daarbij past.</td></tr><tr><td class="ih-c"><span class="badge">BU3 · BU4</span></td><th scope="row">Analysedoelen</th><td>Formuleer het businessdoel en het analysedoel naast elkaar, en onderscheid het businesscriterium van het analysecriterium.</td></tr><tr><td class="ih-c"><span class="badge">BU6 · S1</span></td><th scope="row">Randvoorwaarden</th><td>Expliciteer vroeg de scope, de beperkingen, de afhankelijkheden en de resources; de kosten wegen mee in de haalbaarheid.</td></tr><tr><td class="ih-c"><span class="badge">BU6</span></td><th scope="row">Regels en risico’s</th><td>Maak de scope-overstijgende beperkingen zichtbaar: risico’s, ethiek en privacy, vroeg in het project.</td></tr><tr class="ih-g"><th colspan="3" scope="rowgroup">Data · waarmee</th></tr><tr><td class="ih-c"><span class="badge">DU1 · DU2 · DU6</span></td><th scope="row">Databronnen</th><td>Koppel de benodigde bronnen aan de doelen, en beoordeel vroeg beschikbaarheid, toegang en kwaliteit.</td></tr><tr><td class="ih-c"><span class="badge">DU3 · DU4</span></td><th scope="row">Databeschrijving</th><td>Leg vast welke data-elementen relevant zijn, wat zij betekenen en op welk niveau zij zijn vastgelegd.</td></tr><tr><td class="ih-c"><span class="badge">DU5</span></td><th scope="row">Dataverkenning</th><td>Leg de eerste inzichten, patronen, beperkingen en bekende dataproblemen vast.</td></tr><tr class="ih-g"><th colspan="3" scope="rowgroup">Samenhang</th></tr><tr><td class="ih-c"><span class="badge">S1 · S3</span></td><th scope="row">Haalbaarheid van de doelen</th><td>Beoordeel doel, data, kwaliteit en randvoorwaarden per analysedoel in samenhang.</td></tr><tr><td class="ih-c"><span class="badge">S2 · S3</span></td><th scope="row">Terugkoppeling naar het probleem</th><td>Laat databevindingen terugwerken op de businessvraag, de scope en het analysedoel, ook wanneer er meer mogelijk blijkt.</td></tr><tr><td class="ih-c"><span class="badge">S2 · S3</span></td><th scope="row">Uitkomst</th><td>Uit de oordelen volgt of de opdracht kan starten, een nieuwe iteratie nodig is, of binnen deze randvoorwaarden geen uitvoerbaar project oplevert.</td></tr><tr class="ih-g"><th colspan="3" scope="rowgroup">Iteratie 2 en verder</th></tr><tr><td class="ih-c"><span class="badge">N4</span></td><th scope="row">Wat is bijgesteld</th><td>Leg bijstellingen en afspraken kort vast, zodat later te zien is wat is besloten.</td></tr></tbody></table></div></details>
+<p class="foot">Het canvas begint altijd leeg. Met Bestand opslaan krijg je een .html-bestand met je invulling erin; open dat bestand in de browser om verder te werken, of deel het. Wat je in een geopend bestand verder invult, wordt in deze browser bewaard. Er gaat niets naar een server.</p>
+</main><script type="application/json" id="bewaard">null</script><script>(function(){
+ var SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+ var KEY='bu-du-canvas', APP='BU-DU canvas', VER=255, AUTO=false, dirty=false;
+ var SEGV=['ja','deels','nee','onbekend'], JNE=['ja','nee','onbekend'];
+ function store(){try{var s=window.localStorage;s.getItem(KEY);return s;}catch(e){return null;}}
+ function grow(t){if(t.tagName!=='TEXTAREA')return;t.style.height='auto';var h=t.scrollHeight+2,p=t.parentNode;
+  // tekstveld van een databron: minstens zo hoog als de drie oordelen ernaast
+  if(p&&p.classList&&p.classList.contains('bron-in')){var s=p.querySelector('.sr3');if(s&&s.offsetHeight)h=Math.max(h,s.offsetHeight);}
+  t.style.height=h+'px';}
+ function growAll(root){$all(root||document,'.ta').forEach(grow);}
+ function $all(root,sel){return root?Array.prototype.slice.call(root.querySelectorAll(sel)):[];}
+ function str(x){return typeof x==='string'?x.slice(0,20000):'';}
+ function arr(x){return Array.isArray(x)?x.slice(0,200):[];}
+ function obj(x){return x&&typeof x==='object'&&!Array.isArray(x)?x:{};}
+ function val(id){var e=document.getElementById(id);return e?e.value.trim():'';}
+ function list(it,kind){return it.querySelector('.list[data-kind="'+kind+'"]');}
+ function rows(it,kind){var l=list(it,kind);return l?$all(l,'.list-row'):[];}
+ function tbl(it,kind){return it.querySelector('.tbl[data-kind="'+kind+'"]');}
+ function trows(it,kind){var t=tbl(it,kind);return t?$all(t,'.t-row'):[];}
+ function keyOf(r){return r.getAttribute('data-key');}
+ function first(t,n){t=(t||'').trim().split('\n')[0];return t.length>n?t.slice(0,n)+'…':t;}
+ function escH(t){return String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+ var bar=document.getElementById('bar'), iters=document.getElementById('iters');
+ var loading=false,docId='';
+ function newId(){return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);}
+ function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+
+ // ---------- velden en oordeelknoppen ----------
+ function wireTa(root){$all(root,'.ta').forEach(function(t){if(t._w)return;t._w=1;grow(t);t.addEventListener('input',function(){grow(t);});});}
+ var OUD={'geen aanleiding tot bijstellen':'uitvoerbaar','wel aanleiding tot bijstellen':'bijstellen','geen uitvoerbaar project':'niet uitvoerbaar','uitvoeren':'uitvoerbaar','bevestigd':'uitvoerbaar','eerst bijstellen':'bijstellen','niet uitvoeren':'niet uitvoerbaar'};
+ function setSeg(g,v){if(!g)return;if(OUD[v]&&!$all(g,'button').some(function(b){return b.getAttribute('data-s')===v;}))v=OUD[v];var ok=$all(g,'button').map(function(b){return b.getAttribute('data-s');});v=ok.indexOf(v)>=0?v:'';
+  $all(g,'button').forEach(function(x){x.setAttribute('aria-pressed',v&&x.getAttribute('data-s')===v?'true':'false');});
+  var card=g.closest('.link-card');if(card&&g.parentNode.closest('.link-card')===card&&!g.closest('.sr3'))card.setAttribute('data-answer',v);}
+ function segVal(g){var b=g&&g.querySelector('button[aria-pressed="true"]');return b?b.getAttribute('data-s'):'';}
+ // ---------- volgorde veranderen door te slepen ----------
+ var GRIP='<button type="button" class="grip" tabindex="0" aria-label="Versleep deze rij, of gebruik pijl omhoog en omlaag"'
+  +' title="Sleep om de volgorde te veranderen (of pijltjestoetsen)">⠿</button>';
+ var dragRow=null;
+ function clearDrop(){$all(document,'.list-row').forEach(function(x){x.classList.remove('drop-before','drop-after');});}
+ // de verborgen koppeling bron→doel bewaart doelposities; die moeten mee als doelen van plaats wisselen
+ function remapC(it,oude){var nieuw=rows(it,'doel').map(keyOf);
+  rows(it,'bron').forEach(function(b){if(!b._c||!b._c.length)return;
+   b._c=b._c.map(function(i){return nieuw.indexOf(oude[i]);}).filter(function(j){return j>=0;});});}
+ function moveRow(row,ref,na){
+  var it=row.closest('.iter'),kind=row.closest('.list').getAttribute('data-kind');
+  var oude=kind==='doel'?rows(it,'doel').map(keyOf):null;
+  row.parentNode.insertBefore(row, na?ref.nextSibling:ref);
+  if(oude)remapC(it,oude);
+  renumber(it);refresh();}
+ function wireDrag(row){
+  var h=row.querySelector('.grip');if(!h||h._w)return;h._w=1;
+  h.addEventListener('mousedown',function(){row.draggable=true;});
+  h.addEventListener('mouseup',function(){row.draggable=false;});
+  h.addEventListener('keydown',function(e){
+   var up=e.key==='ArrowUp',dn=e.key==='ArrowDown';if(!up&&!dn)return;e.preventDefault();
+   var ref=up?row.previousElementSibling:row.nextElementSibling;if(!ref)return;
+   moveRow(row,ref,dn);h.focus();});
+  row.addEventListener('dragstart',function(e){dragRow=row;row.classList.add('dragging');
+   e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','rij');}catch(_){}});
+  row.addEventListener('dragend',function(){row.draggable=false;row.classList.remove('dragging');clearDrop();dragRow=null;});
+  row.addEventListener('dragover',function(e){
+   if(!dragRow||dragRow===row||dragRow.parentNode!==row.parentNode)return;
+   e.preventDefault();e.dataTransfer.dropEffect='move';
+   var r=row.getBoundingClientRect(),na=(e.clientY-r.top)>r.height/2;
+   row.classList.toggle('drop-after',na);row.classList.toggle('drop-before',!na);});
+  row.addEventListener('dragleave',function(){row.classList.remove('drop-before','drop-after');});
+  row.addEventListener('drop',function(e){
+   if(!dragRow||dragRow===row||dragRow.parentNode!==row.parentNode)return;
+   e.preventDefault();e.stopPropagation();
+   var na=row.classList.contains('drop-after');clearDrop();
+   moveRow(dragRow,row,na);});}
+ function wireSeg(root){$all(root,'.seg').forEach(function(g){
+  if(g._w)return;g._w=1;
+  g.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+   setSeg(g,b.getAttribute('aria-pressed')==='true'?'':b.getAttribute('data-s'));refresh();});});
+  $all(root,'.cyc:not(.srcsel)').forEach(function(b){if(b._w)return;b._w=1;
+   b.addEventListener('click',function(){setCyc(b,CYC[(CYC.indexOf(cycVal(b))+1)%CYC.length]);refresh();});});
+  $all(root,'.srcsel').forEach(function(b){if(b._w)return;b._w=1;
+   b.addEventListener('click',function(){var r=b.closest('.list-row');cycleSrc(r.closest('.iter'),r);refresh();});});}
+
+ // ---------- suggesties achter de i-knop ----------
+ function closeHelp(except){$all(document,'.help.open').forEach(function(h){if(h===except)return;h.classList.remove('open');
+  var b=document.querySelector('.ib[aria-controls="'+h.id+'"]');if(b)b.setAttribute('aria-expanded','false');});}
+
+ // ---------- spiegels, koppelingen, signalen en terugkoppeling ----------
+ function filled(t){return !!(t&&t.value.trim());}
+ // signalen per doel: gekoppelde criteria en de oordelen over de gekoppelde databronnen
+ var SQ=['Beschikbaar','Toegestaan','Kwaliteit'];
+ function agg(vs){if(!vs.length)return '';if(vs.indexOf('nee')>=0)return 'nee';
+  if(vs.every(function(v){return v==='ja';}))return 'ja';if(vs.indexOf('onbekend')>=0)return 'onbekend';return '';}
+ // zolang de koppeling tussen bron en doel niet is belegd, vat het signaal alle bronnen samen
+ function checks(it){
+  var B=rows(it,'bron');
+  var h='';
+  if(!B.length){SQ.forEach(function(q){h+='<span class="sig none">'+q+': –</span>';});return h;}
+  SQ.forEach(function(q,j){var vs=B.map(function(r){var e=oordelen(r)[j];return e?cycVal(e):'';});
+   var a=agg(vs.filter(Boolean)),open=vs.some(function(v){return !v;});
+   var cls=a==='ja'&&!open?'ok':a==='nee'?'bad':a?'mid':'none';
+   h+='<span class="sig '+cls+'">'+q+': '+(a==='ja'&&open?'nog niet alles':a||'–')+'</span>';});
+  return h;}
+ function refresh(){
+  $all(iters,'.iter').forEach(function(it){
+   var D=rows(it,'doel'),B=rows(it,'bron');
+   // nummers die naar een rij verwijzen die niet (meer) bestaat, vallen op
+   var mark=function(R,max){R.forEach(function(r){var i=r.querySelector('.numin');if(!i)return;
+    var bad=numsOf(r).some(function(k){return k>max;});
+    i.classList.toggle('bad',bad);i.title=bad?'Verwijst naar een nummer dat er niet is':'';});};
+   syncSrcSel(it);
+
+
+   D.forEach(function(r,k){var card=it.querySelector('.goalcards .link-card[data-key="'+keyOf(r)+'"]');if(!card)return;
+    var m=card.querySelector('.mirror'),t=r.querySelector('textarea').value.trim();
+    m.textContent=t;m.classList.toggle('empty',!t);
+    // bij een oordeel dat niet 'ja' is vraagt de toelichting om de vervolgstap; alleen dan is ze nodig
+    var a=segVal(card.querySelector('.gc-top .seg')),o=card.querySelector('.oord'),nodig=!!a&&a!=='ja';
+    // elk oordeel roept zijn eigen vraag op
+    o.placeholder=VRAAG[a]||'Toelichting';
+    var fl=card.querySelector('.flag');
+    if(fl)fl.hidden=!(nodig&&!o.value.trim());});
+   // hetzelfde bij de terugkoppeling: alleen bij aanleiding tot bijstellen is een afspraak nodig
+   var dt=it.querySelector('.dt'),dtt=dt&&(dt.querySelector('.ta')||dt.nextElementSibling);
+   if(dt&&dtt&&dtt.classList.contains('ta')){var da=dt.getAttribute('data-answer')||'';
+    dtt.placeholder=VRAAGT[da]||'Toelichting';}
+   syncBg(it);
+   // de regel onder de balk trekt de conclusie uit de oordelen samen
+   var oordelen=$all(it,'.lane.sa .link-card:not(.dt)').map(function(c){return c.getAttribute('data-answer')||'';});
+   var dtx=it.querySelector('.dt'),dax=dtx?(dtx.getAttribute('data-answer')||''):'';
+   var uit;
+   if(dax==='niet uitvoerbaar')uit='stop';
+   else if(!dax&&!oordelen.some(Boolean))uit='open';
+   else if(oordelen.length&&oordelen.every(function(a){return a==='ja';})&&dax==='uitvoerbaar')uit='go';
+   else uit='iter';
+   var p=it.querySelector('.s2'),tx=p&&p.querySelector('.s2-t');
+   if(tx){tx.innerHTML=S2TEKST[uit];p.classList.remove('v-go','v-iter','v-stop','v-open');p.classList.add('v-'+uit);}
+   it.classList.toggle('needs-iter',uit==='iter');});
+  if(!loading)markChanges();
+  scheduleSave();}
+ document.addEventListener('input',function(){refresh();clearUndoSoon();});
+ document.addEventListener('change',function(e){var t=e.target;if(t.classList&&t.classList.contains('sel'))t.classList.toggle('empty',!t.value);refresh();});
+
+ // ---------- lijsten ----------
+ function segHtml(label,opts){opts=opts||SEGV;return '<div class="seg n'+opts.length+'" role="group" aria-label="'+label+'">'+opts.map(function(s){return '<button type="button" aria-pressed="false" data-s="'+s+'">'+s+'</button>';}).join('')+'</div>';}
+ // oordelen bij de databron in woorden: ja · nee · onbekend (rij 11: het teken ? werd als "deels" gelezen)
+ function segIco(label){return '<div class="seg segi" role="group" aria-label="'+label+'">'+JNE.map(function(s){return '<button type="button" aria-pressed="false" data-s="'+s+'">'+s+'</button>';}).join('')+'</div>';}
+ // koppeling via nummers (rij 23): één veld per rij in plaats van een raster van aanvinkbare combinaties
+ function numHtml(label,hint,aria){return '<span class="gl"><span class="gl-l">'+label+'</span><input class="numin" data-link autocomplete="off" inputmode="numeric" placeholder="'+hint+'" aria-label="'+aria+'"></span>';}
+ function srcLabel(b,j){var t=first(b.querySelector('textarea').value,52);return t||('Databron '+(j+1));}
+ // bij een beschrijving of verkenning staat de naam van de databron zelf; klikken loopt door de bronnen
+ function srcName(it,key){var o='';rows(it,'bron').forEach(function(b,j){if(keyOf(b)===key)o=srcLabel(b,j);});return o;}
+ function syncSrcSel(it){
+  linkedRows(it).forEach(function(r){var b=r.querySelector('.srcsel');if(!b)return;
+   var k=b.getAttribute('data-v')||'',nm=k?srcName(it,k):'';
+   if(k&&!nm){k='';b.setAttribute('data-v','');}
+   b.querySelector('.cv').textContent=nm||'+ koppel een databron';
+   b.classList.toggle('empty',!k);
+   b.setAttribute('aria-label',nm?('Uit databron: '+nm):'Koppel aan een databron, optioneel');});}
+ function srcIndex(it,r){var b=r.querySelector('.srcsel'),k=b?(b.getAttribute('data-v')||''):'',ix=-1;
+  rows(it,'bron').forEach(function(x,i){if(keyOf(x)===k)ix=i;});return ix;}
+ function setSrc(it,r,i){var b=r.querySelector('.srcsel'),B=rows(it,'bron');
+  if(b)b.setAttribute('data-v',B[i]?keyOf(B[i]):'');}
+ function cycleSrc(it,r){var b=r.querySelector('.srcsel');if(!b)return;
+  var keys=[''].concat(rows(it,'bron').map(keyOf));
+  var i=keys.indexOf(b.getAttribute('data-v')||'');
+  b.setAttribute('data-v',keys[(i+1+keys.length)%keys.length]);}
+ // de drie oordelen per bron staan op één regel onder de bron; klikken loopt door de antwoorden
+ var CYC=['','ja','nee','onbekend'];
+ // wat de regel onder de Samenhangbalk toont, afhankelijk van de oordelen
+ var S2TEKST={
+  open:'<b>Nog geen oordeel.</b> De oordelen bij de analysedoelen en de terugkoppeling bepalen samen of de opdracht kan starten, een nieuwe iteratie nodig is, of binnen deze randvoorwaarden geen uitvoerbaar project oplevert.',
+  go:'<b>Voldoende samenhang.</b> De analysedoelen zijn realiseerbaar en de data geeft geen aanleiding '
+   +'tot bijstelling; de opdracht kan worden uitgevoerd.',
+  iter:'<b>Onvoldoende samenhang.</b> Leg vast wat moet veranderen en werk dat uit in een nieuwe iteratie.',
+  stop:'<b>Geen uitvoerbaar project binnen deze randvoorwaarden.</b> Leg deze bevinding voor aan de opdrachtgever.'};
+ var VRAAGT={'uitvoerbaar':'Onderbouwing van het oordeel (optioneel)','bijstellen':'Welke wijziging is nodig om tot een uitvoerbaar project te komen?','niet uitvoerbaar':'Waarom is binnen deze randvoorwaarden geen uitvoerbaar project mogelijk?'};
+ var VRAAG={'ja':'Onderbouwing van het oordeel (optioneel)',
+  'deels':'Welk deel is wel realiseerbaar en welk deel niet?',
+  'nee':'Waarom is dit niet realiseerbaar?',
+  'onbekend':'Waarom is dit nog niet te beoordelen?'};
+ function srSel(lab,tip){return '<button type="button" class="cyc" data-v="" title="'+escH(tip)+' Klik om te wisselen: ja, nee, onbekend."'
+  +' aria-label="'+escH(lab)+': niet beoordeeld"><span class="cl">'+lab+'</span>'
+  +'<i class="dot" aria-hidden="true"></i><span class="cv">kies</span></button>';}
+ function oordelen(r){return $all(r,'.sr3 .cyc');}
+ function cycVal(b){return b.getAttribute('data-v')||'';}
+ function setCyc(b,v){v=CYC.indexOf(v)>0?v:'';b.setAttribute('data-v',v);
+  b.querySelector('.cv').textContent=v||'kies';
+  b.setAttribute('aria-label',b.querySelector('.cl').textContent+': '+(v||'niet beoordeeld'));}
+ function numsOf(r){var i=r&&r.querySelector('.numin');if(!i)return [];var out=[];
+  String(i.value).replace(/\d+/g,function(m){var k=parseInt(m,10);if(k>0&&out.indexOf(k)<0)out.push(k);return m;});
+  return out.sort(function(a,b){return a-b;});}
+ function setNums(r,a){var i=r&&r.querySelector('.numin');if(i)i.value=(a||[]).join(', ');}
+ function rmHtml(label){return '<button type="button" class="rm" aria-label="Verwijder '+label+'" title="Verwijderen">×</button>';}
+ function nextKey(container,sel){var m=0;$all(container,sel).forEach(function(r){m=Math.max(m,parseInt(keyOf(r)||0,10));});return m+1;}
+ function updateRm(root){$all(root,'.list-items,.t-items').forEach(function(c){
+  var n=c.querySelectorAll('.list-row,.t-row').length;c.classList.toggle('solo',n<=1);});}
+ function renumber(it){
+  var gc=it.querySelector('.goalcards');
+  rows(it,'doel').forEach(function(r,k){r.querySelector('.rl').textContent='Analysedoel '+(k+1);
+   var card=it.querySelector('.goalcards .link-card[data-key="'+keyOf(r)+'"]');
+   if(card){card.querySelector('.link-no').textContent='Analysedoel '+(k+1);
+    if(gc)gc.appendChild(card);}});
+  rows(it,'bdoel').forEach(function(r,k){r.querySelector('.rl').textContent='Businessdoel '+(k+1);});
+  $all(it,'.list.tabbed').forEach(goalTabs);
+  rows(it,'bron').forEach(function(r,k){r.querySelector('.rl').textContent='Databron '+(k+1);});
+  LINKED.forEach(function(kd){rows(it,kd).forEach(function(r,k){r.querySelector('.rl').textContent=LIST[kd].lab+' '+(k+1);});});}
+
+ var LIST={bdoel:{lab:'Businessdoel'},doel:{lab:'Doel'},bron:{lab:'Databron'},desc:{lab:'Beschrijving'},insi:{lab:'Verkenning'}};
+ var ORDER=['bdoel','doel','bron','desc','insi'].filter(function(k){return !!document.querySelector('.list[data-kind="'+k+'"]');});
+ var GOALS=['doel','bdoel'];
+ var LINKED=['desc','insi'];
+ function parentOf(kind){return kind==='doel'?'bdoel':kind==='bron'?'doel':LINKED.indexOf(kind)>=0?'bron':null;}
+ function linkedRows(it){var r=[];LINKED.forEach(function(k){r=r.concat(rows(it,k));});return r;}
+ function sfxOf(it){var k=it.getAttribute('data-n');return k==='1'?'':'_'+k;}
+ function addListRow(it,l,focus){
+  var kind=l.getAttribute('data-kind'),cfg=LIST[kind],items=l.querySelector('.list-items');
+  var key=nextKey(items,'.list-row'),pos=items.querySelectorAll('.list-row').length+1,sfx=sfxOf(it);
+  var row=document.createElement('div');row.className='list-row'+(kind==='bron'?' blk':'');row.setAttribute('data-key',key);
+  var tid=kind==='doel'?'g'+key+sfx:kind==='bron'?'b'+key+sfx:'';
+  var ta='<textarea class="ta" '+(tid?'id="'+tid+'" ':'')+'rows="1" aria-label="'+cfg.lab+' '+pos+'"></textarea>';
+  var head='',chips='';
+  if(kind==='bron'){
+   head='<div class="rlh">'+GRIP+'<span class="rl"></span></div>';}
+  else if(LINKED.indexOf(kind)>=0){
+   head='<div class="rlh">'+GRIP+'<span class="rl"></span><span class="gl"><span class="gl-l">Uit databron</span>'
+    +'<button type="button" class="cyc srcsel empty" data-v="" title="Optioneel: klik om aan een databron te koppelen"'
+    +' aria-label="Koppel aan een databron, optioneel"><i class="dot" aria-hidden="true"></i>'
+    +'<span class="cv">+ koppel een databron</span></button></span></div>';}
+  else if(GOALS.indexOf(kind)>=0)head='<div class="rlh">'+GRIP+'<span class="rl"></span></div>';
+  var tail='';
+  if(kind==='bron')tail='<div class="sr3">'+
+   srSel('Beschikbaar','Is de databron beschikbaar voor ons?')+
+   srSel('Toegestaan','Mag de data worden gebruikt (privacy, juridische toets, pseudonimisering)?')+
+   srSel('Kwaliteit','Is de kwaliteit voldoende voor het doel (vulling, actualiteit, betrouwbaarheid)?')+'</div>';
+  row.innerHTML=rmHtml(cfg.lab)+head+(kind==='bron'?'<div class="bron-in">'+ta+tail+'</div>':ta+tail);
+  items.appendChild(row);wireTa(row);wireSeg(row);wireDrag(row);
+  if(kind==='doel'){
+   var card=document.createElement('div');card.className='link-card';card.setAttribute('data-answer','');card.setAttribute('data-key',key);
+   card.className='link-card goal-lc';
+   card.innerHTML='<div class="gc-top"><span class="link-no"></span>'
+    +'<div class="mirror" role="link" tabindex="0" title="Naar dit doel bij Analysedoelen" data-from="g'+key+sfx+'"></div>'
+    +segHtml('Is dit analysedoel te realiseren binnen de randvoorwaarden en met de beschikbare data?')
+    +'<span class="flag" hidden>nog zonder toelichting</span></div>'+
+    '<textarea class="ta sm oord" rows="1" placeholder="Toelichting" aria-label="Toelichting bij dit doel"></textarea>';
+   it.querySelector('.goalcards').appendChild(card);wireTa(card);wireSeg(card);}
+  if(l.classList.contains('tabbed')&&(focus||!l.getAttribute('data-active')))l.setAttribute('data-active',key);
+  renumber(it);updateRm(it);refresh();
+  if(focus)row.querySelector('textarea').focus();
+  return row;}
+ // doelen als tabbladen, op dezelfde manier als de iteraties: één doel tegelijk zichtbaar
+ function setActive(l,key){l.setAttribute('data-active',key);goalTabs(l);}
+ function goalTabs(l){
+  var R=$all(l,'.list-row'),act=l.getAttribute('data-active');
+  if(!R.some(function(r){return keyOf(r)===act;})&&R.length){act=keyOf(R[0]);l.setAttribute('data-active',act);}
+  R.forEach(function(r){r.classList.toggle('on',keyOf(r)===act);});
+  var t=l.querySelector('.gt');if(!t)return;t.innerHTML='';
+  l.classList.toggle('multi',R.length>1);
+  R.forEach(function(r,k){var b=document.createElement('button');b.type='button';b.className='tab';b.setAttribute('role','tab');
+   b.setAttribute('aria-selected',keyOf(r)===act?'true':'false');b.textContent=String(k+1);
+   if(r.classList.contains('changed')||r.classList.contains('is-new')||r.querySelector('.changed')){b.classList.add('tchg');b.title='Gewijzigd t.o.v. vorige iteratie';}
+   b.addEventListener('click',function(){setActive(l,keyOf(r));growAll(r);});t.appendChild(b);});}
+ function removeRow(it,row){
+  var l=row.closest('.list'),kind=l.getAttribute('data-kind'),key=keyOf(row);
+  if(l.querySelectorAll('.list-row').length<=1)return;
+  if(kind==='doel'){var card=it.querySelector('.goalcards .link-card[data-key="'+key+'"]');if(card)card.parentNode.removeChild(card);}
+  row.parentNode.removeChild(row);renumber(it);updateRm(it);refresh();}
+
+ // ---------- tabellen: stakeholders en begrippenkader (vrije tekst) ----------
+ var TBL={sh:{f:['n','r'],lab:['Naam','Rol'],ta:[],what:'stakeholder'},
+          bg:{f:['b','m'],lab:['Begrip','Betekenis'],ta:['m'],what:'begrip'}};
+ function addT(it,kind,focus){
+  var t=tbl(it,kind),cfg=TBL[kind],items=t.querySelector('.t-items'),key=nextKey(items,'.t-row'),sfx=sfxOf(it);
+  var row=document.createElement('div');row.className='t-row n'+cfg.f.length;row.setAttribute('data-key',key);
+  row.innerHTML=cfg.f.map(function(f,j){var id=kind+key+f+sfx;
+   return cfg.ta.indexOf(f)>=0?'<textarea class="ta sm" id="'+id+'" rows="1" data-f="'+f+'" aria-label="'+cfg.lab[j]+'"></textarea>'
+    :'<input class="ta sm tin" id="'+id+'" data-f="'+f+'" autocomplete="off" aria-label="'+cfg.lab[j]+'">';}).join('')+rmHtml(cfg.what);
+  items.appendChild(row);wireTa(row);updateRm(it);
+  if(!loading)refresh();
+  if(focus)row.querySelector('[data-f]').focus();
+  return row;}
+ function tGet(r){var o={};$all(r,'[data-f]').forEach(function(e){o[e.getAttribute('data-f')]=e.value;});var s=r.getAttribute('data-src');if(s!==null)o.src=+s;return o;}
+ function tSet(r,o){o=Object.assign({},obj(o));if(str(o.f).trim()&&r.querySelector('[data-f="n"]')&&!r.querySelector('[data-f="f"]'))o.n=(str(o.n).trim()?str(o.n)+' ('+str(o.f)+')':str(o.f));$all(r,'[data-f]').forEach(function(e){e.value=str(o[e.getAttribute('data-f')]);});if(typeof o.src==='number')r.setAttribute('data-src',o.src);}
+ function removeT(row){var items=row.parentNode,it=row.closest('.iter');if(items.querySelectorAll('.t-row').length<=1)return;
+  items.removeChild(row);updateRm(it);refresh();}
+
+ // begrippen in de data: één kaart per begrip, in dezelfde volgorde als het begrippenkader
+ function syncBg(it){
+  var R=trows(it,'bg'),box=it.querySelector('.bgcards');if(!box)return;
+  var keys=R.map(keyOf);
+  $all(box,'.link-card').forEach(function(c){if(keys.indexOf(c.getAttribute('data-key'))<0)box.removeChild(c);});
+  R.forEach(function(r,k){var key=keyOf(r),c=box.querySelector('.link-card[data-key="'+key+'"]');
+   if(!c){c=document.createElement('div');c.className='link-card';c.setAttribute('data-answer','');c.setAttribute('data-key',key);
+    c.innerHTML='<div class="link-head"><span class="link-no"></span></div><div class="mirror bgmirror" role="link" tabindex="0" title="Naar dit begrip bij Terminologie"></div>'+
+     segHtml('Is dit begrip in de data toe te passen?')+
+     '<textarea class="ta sm" rows="1" placeholder="Toelichting" aria-label="Toelichting bij dit begrip"></textarea>';
+    wireTa(c);wireSeg(c);}
+   var at=box.children[k];if(at!==c)box.insertBefore(c,at||null);   // alleen verplaatsen als het nodig is: de cursor blijft staan
+   c.querySelector('.link-no').textContent='Begrip '+(k+1);
+   var b=r.querySelector('[data-f="b"]').value.trim(),m=r.querySelector('[data-f="m"]').value.trim();
+   var mi=c.querySelector('.bgmirror');mi.setAttribute('data-from',r.querySelector('[data-f="b"]').id);
+   mi.textContent=b?(b+(m?': '+first(m,90):'')):'↑ vul begrip '+(k+1)+' in bij Terminologie';mi.classList.toggle('empty',!b);});}
+
+ // ---------- klikken: koppelen, verwijderen, naar de bron, suggesties ----------
+ function arm(btn,text,ms){btn.setAttribute('data-armed','1');btn._t=btn._t||btn.textContent;btn.textContent=text;
+  clearTimeout(btn._tm);btn._tm=setTimeout(function(){btn.removeAttribute('data-armed');btn.textContent=btn._t;},ms||4000);}
+ function scrollToEl(el){var top=el.getBoundingClientRect().top+window.pageYOffset-barH()-12;window.scrollTo({top:Math.max(0,top),behavior:'smooth'});}
+ function barH(){return bar&&getComputedStyle(bar).position==='sticky'?bar.offsetHeight:0;}
+ function goSource(m){var id=m.getAttribute('data-from');var src=id&&document.getElementById(id);if(!src)return;
+  try{src.focus({preventScroll:true});}catch(e){src.focus();}scrollToEl(src.closest('.list-row,.t-row')||src);}
+ document.addEventListener('click',function(e){
+  if(!e.target.closest)return;
+  var ib=e.target.closest('.ib');
+  if(ib&&ib.getAttribute('aria-controls')){var h=document.getElementById(ib.getAttribute('aria-controls'));if(!h)return;
+   var on=!h.classList.contains('open');closeHelp(h);h.classList.toggle('open',on);ib.setAttribute('aria-expanded',on?'true':'false');return;}
+  if(!e.target.closest('.help'))closeHelp();
+  var c=e.target.closest('.gchip');
+  if(c){c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')==='true'?'false':'true');refresh();return;}
+  var x=e.target.closest('.rm');
+  if(x){var row=x.closest('.t-row,.list-row');
+   var hasText=$all(row,'textarea,input').some(filled)||$all(row,'.gchip[aria-pressed="true"],.seg button[aria-pressed="true"]').length>0;
+   if(hasText&&x.getAttribute('data-armed')!=='1'){arm(x,'verwijderen?',3000);return;}
+   if(row.classList.contains('t-row'))removeT(row);else removeRow(row.closest('.iter'),row);return;}
+  var m=e.target.closest('.mirror');if(m){goSource(m);return;}
+  var ir=e.target.closest('.iter-rm');
+  if(ir){if(ir.getAttribute('data-armed')!=='1'){arm(ir,'Klik nogmaals om te verwijderen');return;}
+   var it=ir._it||ir.closest('.iter');if(ir.parentNode&&ir._it)ir.parentNode.removeChild(ir);
+   if(it._meta&&it._meta.parentNode)it._meta.parentNode.removeChild(it._meta);
+   it.parentNode.removeChild(it);renumberIters();var rest=$all(iters,'.iter');showIter(rest[rest.length-1]);refresh();return;}
+  if(e.target.closest('.s2-go')){addIter();return;}
+ });
+ document.addEventListener('keydown',function(e){
+  if(e.key==='Escape')closeHelp();
+  var m=e.target.closest&&e.target.closest('.mirror');if(m&&(e.key==='Enter'||e.key===' ')){e.preventDefault();goSource(m);}});
+
+ // ---------- iteraties ----------
+ function setCollapsed(it,c){it.classList.toggle('collapsed',c);it.setAttribute('aria-hidden',c?'true':'false');}
+ function visibleIter(){return $all(iters,'.iter').filter(function(x){return !x.classList.contains('collapsed');})[0]||iters.querySelector('.iter');}
+ function buildTabs(){
+  var t=document.getElementById('itabs');if(!t)return;t.innerHTML='';
+  $all(iters,'.iter').forEach(function(it,k){
+   var b=document.createElement('button');b.type='button';b.className='tab';b.setAttribute('role','tab');
+   var on=!it.classList.contains('collapsed');b.setAttribute('aria-selected',on?'true':'false');
+   b.textContent=String(k+1);b.title='Iteratie '+(k+1);
+   b.addEventListener('click',function(){showIter(it);scheduleSave();});t.appendChild(b);});}
+ // nummer, datum en de verwijderknop van de zichtbare iteratie staan in de werkbalk, bij de tabbladen
+ function mq(it,sel){var m=it&&it._meta,e=m&&m.querySelector(sel);return e||(it&&it.querySelector(sel));}
+ function hostMeta(it){var h=document.getElementById('itctl');if(!h||!it)return;
+  var m=it._meta||it.querySelector('.iter-meta');if(m){it._meta=m;m._own=it;if(m.parentNode!==h)h.appendChild(m);}
+  var r=it._rm||it.querySelector('.iter-rm');
+  if(r){it._rm=r;r._it=it;var nb=document.getElementById('newiter');
+   if(r.parentNode!==nb.parentNode||r.previousSibling!==nb)nb.parentNode.insertBefore(r,nb.nextSibling);}
+  $all(h,'.iter-meta').forEach(function(x){if(x===m)return;
+   var o=x._own&&x._own.querySelector('.frame-h');if(o)o.appendChild(x);else x.parentNode.removeChild(x);});
+  $all(document,'.iter-rm').forEach(function(x){if(x!==r&&x.parentNode&&x.parentNode.id!=='iters'&&!x.closest('.iter'))x.parentNode.removeChild(x);});}
+ function showIter(it){if(!it)return;$all(iters,'.iter').forEach(function(x){setCollapsed(x,x!==it);});hostMeta(it);buildTabs();growAll(it);}
+ function renumberIters(){
+  var all=$all(iters,'.iter');
+  all.forEach(function(it,k){mq(it,'.iter-no').textContent='Iteratie '+(k+1);it.classList.toggle('is-last',k===all.length-1);it.classList.toggle('is-first',k===0);});
+  // de stapel toont het werkelijke aantal iteraties: geen vellen erachter bij één, één bij twee, twee bij drie of meer
+  iters.classList.toggle('n2',all.length===2);iters.classList.toggle('n3',all.length>=3);
+  var sh=document.querySelector('.stack-h');if(sh)sh.classList.toggle('multi',all.length>1);
+  $all(document,'.iter-rm').forEach(function(b){var it=b._it||b.closest('.iter');
+   b.hidden=!(it&&it.classList.contains('is-last')&&all.length>1);});
+  buildTabs();}
+ function wireIter(it){
+  $all(it,'.list-add:not(.tbl-add)').forEach(function(b){if(b._w)return;b._w=1;b.addEventListener('click',function(){addListRow(it,b.closest('.list'),true);});});
+  $all(it,'.tbl-add').forEach(function(b){if(b._w)return;b._w=1;b.addEventListener('click',function(){addT(it,b.closest('.tbl').getAttribute('data-kind'),true);});});
+  wireTa(it);wireSeg(it);$all(it,'.list-row').forEach(wireDrag);}
+ var TEMPLATE=iters.querySelector('.iter').cloneNode(true);
+ function makeIter(k){
+  var c=TEMPLATE.cloneNode(true);c.setAttribute('data-n',k);
+  if(k>1){var sfx='_'+k;
+   $all(c,'[id]').forEach(function(e){e.id=e.id+sfx;});
+   $all(c,'label[for]').forEach(function(e){e.setAttribute('for',e.getAttribute('for')+sfx);});
+   $all(c,'[aria-describedby]').forEach(function(e){e.setAttribute('aria-describedby',e.getAttribute('aria-describedby')+sfx);});
+   $all(c,'[aria-controls]').forEach(function(e){e.setAttribute('aria-controls',e.getAttribute('aria-controls')+sfx);});}
+  var rm=document.createElement('button');rm.type='button';rm.className='iter-rm';rm.textContent='Verwijder deze iteratie';c.querySelector('.iter-bar').appendChild(rm);
+  iters.appendChild(c);wireIter(c);return c;}
+
+ // ---------- toestand lezen en terugzetten ----------
+ function txt(el){return el?el.value:'';}
+ function singles(it){return $all(it,'.lane.bu .ta[data-single]');}
+ function getIter(it){
+  var s={date:txt(mq(it,'.idate')),adj:txt(it.querySelector('.adj textarea')),ctx:txt(it.querySelector('.ctxm .ta')),
+   sh:trows(it,'sh').map(tGet),bg:trows(it,'bg').map(tGet),bgc:[],single:singles(it).map(txt),lists:{},goals:[]};
+  ORDER.forEach(function(kind){var p=parentOf(kind),np=p?rows(it,p).length:0,lk=LINKED.indexOf(kind)>=0;
+   s.lists[kind]=rows(it,kind).map(function(r){var o={t:txt(r.querySelector('textarea'))},src=r.getAttribute('data-src');if(src!==null)o.src=+src;
+    if(p&&lk){var ix=srcIndex(it,r);o.c=ix>=0?[ix]:[];}
+    else if(p)o.c=arr(r._c);
+    if(kind==='bron')o.s=oordelen(r).map(cycVal);
+    return o;});});
+  syncBg(it);
+  trows(it,'bg').forEach(function(r){var c=it.querySelector('.bgcards .link-card[data-key="'+keyOf(r)+'"]');
+   s.bgc.push({a:c?c.getAttribute('data-answer')||'':'',x:c?txt(c.querySelector('textarea')):''});});
+  rows(it,'doel').forEach(function(r){var c=it.querySelector('.goalcards .link-card[data-key="'+keyOf(r)+'"]');
+   s.goals.push({a:c?c.getAttribute('data-answer')||'':'',t:c?txt(c.querySelector('.oord')):''});});
+  var dt=it.querySelector('.dt');s.dt={a:dt.getAttribute('data-answer')||'',t:txt(dt.querySelector('textarea'))};
+  var bs=it.querySelector('.bs');s.bs=bs?{a:bs.getAttribute('data-answer')||'',t:txt(bs.parentNode.querySelector('.ta.sm'))}:{a:'',t:''};
+  s.vs=txt(it.querySelector('[data-vs]'));
+  return s;}
+ // oudere opbouw (tot en met v60) omzetten naar v61
+ function migrate(s,v,gctx){
+  s=Object.assign({},obj(s));var L=Object.assign({},obj(s.lists));
+  // Context per iteratie (v56): uit de gedeelde context van het bestand
+  if(typeof s.ctx!=='string'){var g=gctx||{};s.ctx=str(g.main);if(!Array.isArray(s.sh))s.sh=arr(g.sh);if(!Array.isArray(s.bg))s.bg=arr(g.bg);}
+  // businessrules en begrippen (tot v60) naar het begrippenkader, met hun oordeel
+  if(Array.isArray(s.rules)&&s.rules.length){var RC=arr(s.rcards);s.bg=arr(s.bg);s.bgc=arr(s.bgc);var off=s.bg.length;
+   arr(s.rules).forEach(function(o,i){o=obj(o);var t=str(o.t);
+    var b={b:t,m:o.k==='businessrule'?'(businessrule)':''};if(typeof o.src==='number')b.src=o.src+off;s.bg.push(b);
+    var q=obj(RC[i]);s.bgc[s.bg.length-1]={a:str(q.a),x:str(q.t)};});}
+  // v<60: Output en Analysemethode samen in Beoogde toepassing; volgorde [toepassing, randvoorwaarden]
+  if(!(v>=60)){var sv=arr(s.single);if(sv.length>=3){var o=str(sv[0]),m=str(sv[2]);
+   s.single=[o+(m.trim()?(o.trim()?'\n':'')+'Analysemethode: '+m:''),str(sv[1])];}}
+  // Velden en filters (DU3) en Datakwaliteit (DU6) in de gekoppelde databron
+  var B=arr(L.bron).map(function(o){return Object.assign({},obj(o));});
+  [['elem','Veld of filter'],['kwal','Kwaliteit']].forEach(function(p){arr(L[p[0]]).forEach(function(o){o=obj(o);var t=str(o.t).trim();if(!t)return;
+   var tg=arr(o.c).filter(function(i){return typeof i==='number'&&B[i];});if(!tg.length){if(!B.length)B.push({t:''});tg=[0];}
+   tg.forEach(function(i){B[i].t=(str(B[i].t).trim()?str(B[i].t)+'\n':'')+p[1]+': '+t;});});});
+  B.forEach(function(b){var ss=arr(b.s).map(function(x){return JNE.indexOf(x)>=0?x:'';});while(ss.length<3)ss.push('');b.s=ss.slice(0,3);});
+  L.bron=B;delete L.elem;delete L.kwal;s.lists=L;
+  return s;}
+ // tot v84: één tekstveld voor het businessdoel en een aparte lijst succescriteria; nu doelen met hun succescriteria
+ function migrate2(s){
+  s=Object.assign({},obj(s));var L=Object.assign({},obj(s.lists));
+  if(!Array.isArray(L.bdoel))L.bdoel=str(s.bdoel).trim()?[{t:str(s.bdoel),k:''}]:[];
+  var D=arr(L.doel).map(function(o){return Object.assign({},obj(o));});
+  arr(L.crit).forEach(function(o){o=obj(o);var t=str(o.t).trim();if(!t)return;
+   var tg=arr(o.c).filter(function(i){return typeof i==='number'&&D[i];});if(!tg.length){if(!D.length)D.push({t:''});tg=[0];}
+   tg.forEach(function(i){D[i].k=(str(D[i].k).trim()?str(D[i].k)+'\n':'')+t;});});
+  L.doel=D;delete L.crit;delete s.bdoel;s.lists=L;return s;}
+ // v85: doel en succescriteria in aparte velden; nu één tekst per doel
+ function migrate3(s){
+  s=Object.assign({},obj(s));var L=Object.assign({},obj(s.lists));
+  GOALS.forEach(function(kd){L[kd]=arr(L[kd]).map(function(o){o=Object.assign({},obj(o));var k=str(o.k).trim();
+   if(k)o.t=(str(o.t).trim()?str(o.t)+'\n':'')+'Succescriteria: '+k;delete o.k;return o;});});
+  s.lists=L;return s;}
+ function applyIter(it,s){
+  s=obj(s);
+  var a=it.querySelector('.adj textarea');if(a)a.value=str(s.adj);
+  var dt=mq(it,'.idate');if(dt)dt.value=/^\d{4}-\d{2}-\d{2}$/.test(str(s.date))?s.date:'';
+  it.querySelector('.ctxm .ta').value=str(s.ctx);
+  ['sh','bg'].forEach(function(kind){var R=arr(s[kind]),n=Math.max(1,R.length);for(var k=0;k<n;k++)tSet(addT(it,kind),R[k]);});
+  var sv=arr(s.single);singles(it).forEach(function(t,k){t.value=str(sv[k]);});
+  var L=obj(s.lists);
+  ORDER.forEach(function(kind){var n=Math.max(1,arr(L[kind]).length);for(var k=0;k<n;k++)addListRow(it,list(it,kind));});
+  ORDER.forEach(function(kind){var p=parentOf(kind),P=p?rows(it,p):[],items=arr(L[kind]);
+   rows(it,kind).forEach(function(r,k){var o=obj(items[k]);
+    r.querySelector('textarea').value=str(o.t);if(typeof o.src==='number')r.setAttribute('data-src',o.src);
+    if(p&&LINKED.indexOf(kind)>=0){syncSrcSel(it);var i0=arr(o.c)[0];if(typeof i0==='number')setSrc(it,r,i0);}
+    else if(p)r._c=arr(o.c);
+    if(kind==='bron'){var sv2=arr(o.s);oordelen(r).forEach(function(g,j){setCyc(g,str(sv2[j]));});}});});
+  $all(it,'.list.tabbed').forEach(function(l){var f=l.querySelector('.list-row');if(f)setActive(l,keyOf(f));});
+  syncBg(it);
+  var BC=arr(s.bgc);trows(it,'bg').forEach(function(r,k){var q=obj(BC[k]),c=it.querySelector('.bgcards .link-card[data-key="'+keyOf(r)+'"]');
+   if(c){setSeg(c.querySelector('.seg'),str(q.a));c.querySelector('textarea').value=str(q.x);}});
+  var G=arr(s.goals);
+  rows(it,'doel').forEach(function(r,k){var g=obj(G[k]);var c=it.querySelector('.goalcards .link-card[data-key="'+keyOf(r)+'"]');
+   if(c){setSeg(c.querySelector('.gc-oord .seg'),str(g.a));c.querySelector('.oord').value=str(g.t);}});
+  var dt=it.querySelector('.dt'),T=obj(s.dt);setSeg(dt.querySelector('.seg'),str(T.a));dt.querySelector('textarea').value=str(T.t);
+  var bs=it.querySelector('.bs'),BS=obj(s.bs);
+  if(bs){setSeg(bs.querySelector('.seg'),str(BS.a));bs.parentNode.querySelector('.ta.sm').value=str(BS.t);}
+  var vt=it.querySelector('[data-vs]');if(vt)vt.value=str(s.vs);
+  }
+ var MID=['m1'];
+ function getState(){
+  var all=$all(iters,'.iter'),act=all.indexOf(visibleIter());
+  return {app:APP,v:VER,t:new Date().toISOString(),doc:docId,
+   meta:MID.map(function(id){return document.getElementById(id).value;}),
+   dr:document.getElementById('drtoggle').checked,active:Math.max(0,act),iters:all.map(getIter)};}
+ function validState(s){return !!(s&&typeof s==='object'&&s.app===APP&&Array.isArray(s.iters));}
+ function loadState(s){
+  loading=true;
+  var hc=document.getElementById('itctl');if(hc)hc.innerHTML='';
+  $all(document,'.iter-rm').forEach(function(x){if(x._it&&x.parentNode)x.parentNode.removeChild(x);});
+  $all(iters,'.iter').forEach(function(x){x.parentNode.removeChild(x);});
+  var v=s&&typeof s.v==='number'?s.v:0;
+  var L=s?arr(s.iters).slice(0,30):[];if(!L.length)L=[{}];
+  if(s&&v<46&&L[0]&&typeof L[0]==='object'&&!L[0].date)L[0]=Object.assign({},L[0],{date:str(arr(s.meta)[1])});
+  // gedeelde context uit oudere bestanden (tot v55)
+  var gctx=null;
+  if(s&&v<56){var cx=s.ctx;
+   if(Array.isArray(cx)){gctx={main:[str(cx[0]),str(cx[1])].filter(function(x){return x.trim();}).join('\n\n'),sh:str(cx[2]).trim()?[{n:str(cx[2]),f:'',r:''}]:[]};}
+   else if(cx&&typeof cx==='object'){gctx={main:str(cx.main||cx.t),sh:arr(cx.sh),bg:arr(cx.bg)};}}
+  if(s&&v<61)L=L.map(function(st){return migrate(st,v,gctx);});
+  if(s&&v<85)L=L.map(migrate2);
+  if(s&&v<86)L=L.map(migrate3);
+  if(s&&v<101)L=L.map(function(st){st=Object.assign({},obj(st));var bd=arr(obj(st.lists).bdoel).map(function(o){return str(obj(o).t).trim();}).filter(Boolean);
+   if(bd.length)st.ctx=(str(st.ctx).trim()?str(st.ctx)+'\n':'')+'Businessdoelen: '+bd.join(' · ');return st;});
+  if(s&&v<100)L=L.map(function(st){st=Object.assign({},obj(st));var sv=arr(st.single).slice();var m=str(sv[2]).trim();
+   if(m)sv[1]=(str(sv[1]).trim()?str(sv[1])+'\n':'')+'Mensen en middelen: '+m;st.single=sv.slice(0,2);return st;});
+  L.forEach(function(st,k){applyIter(makeIter(k+1),st);});
+  var meta=arr(s&&s.meta);
+  if(s&&v<46)meta=[meta[0]];   // oude opbouw: de datum stond bovenaan
+  else if(s&&v<63){var pr=str(meta[0]).trim(),rf=str(meta[2]).trim();   // tot v62: project, trekker, referentie, stand
+   meta=[pr&&rf&&pr!==rf?pr+' · '+rf:(pr||rf),meta[3]];}
+  MID.forEach(function(id,k){var e=document.getElementById(id);e.value=str(meta[k]);if(e.tagName==='SELECT'){if(e.selectedIndex<0)e.value='';e.classList.toggle('empty',!e.value);}});
+  docId=s&&typeof s.doc==='string'&&/^[a-z0-9]{6,20}$/.test(s.doc)?s.doc:newId();
+  var dr=document.getElementById('drtoggle');dr.checked=!!(s&&s.dr===true);document.body.classList.toggle('show-dr',dr.checked);
+  var all=$all(iters,'.iter'),a=s&&typeof s.active==='number'&&s.active>=0&&s.active<all.length?Math.floor(s.active):all.length-1;
+  all.forEach(function(it){renumber(it);updateRm(it);});
+  renumberIters();showIter(all[a]);refresh();
+  loading=false;markChanges();}
+
+ // ---------- bewaren ----------
+ var saveT=null,stEl=document.getElementById('savest'),undoBtn=document.getElementById('undobtn'),undoState=null,undoT=null;
+ function hhmm(d){d=d||new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
+ function status(t,err){stEl.textContent=t;stEl.title='';stEl.classList.toggle('err',!!err);}
+ function scheduleSave(){if(loading)return;clearTimeout(saveT);saveT=setTimeout(saveNow,400);}
+ // het lege canvas bewaart niets in de browser: het begint altijd leeg. Een opgeslagen bestand bewaart zijn verdere invulling wel.
+ function saveNow(){clearTimeout(saveT);saveT=null;
+  if(!AUTO){dirty=true;return;}
+  var s=store();
+  if(!s){status('Niet automatisch bewaard: gebruik Bestand opslaan',true);return;}
+  try{s.setItem(KEY,JSON.stringify(getState()));status('Bewaard in deze browser · '+hhmm());}
+  catch(e){status('Automatisch bewaren lukt niet: gebruik Bestand opslaan',true);}}
+ window.addEventListener('pagehide',function(){if(saveT)saveNow();});
+ window.addEventListener('beforeunload',function(e){if(saveT)saveNow();if(!AUTO&&dirty){e.preventDefault();e.returnValue='';}});
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&saveT)saveNow();});
+ function offerUndo(msg,prev){undoState=prev;status(msg);undoBtn.hidden=false;clearTimeout(undoT);undoT=setTimeout(clearUndo,30000);}
+ function clearUndo(){undoState=null;undoBtn.hidden=true;}
+ function clearUndoSoon(){if(undoState&&!loading){clearTimeout(undoT);undoT=setTimeout(clearUndo,4000);}}
+ undoBtn.addEventListener('click',function(){if(!undoState)return;var s=undoState;clearUndo();loadState(s);saveNow();status('Teruggezet · '+hhmm());});
+
+ // bestand opslaan als .html met de invulling erin (alleen op de eigen computer)
+ document.getElementById('savebtn').addEventListener('click',function(){
+  var s=getState(),d=new Date(),p=function(x){return ('0'+x).slice(-2);};
+  var name=(val('m1')||'project').replace(/[\\\/:*?"<>|]+/g,'').replace(/\s+/g,' ').slice(0,50).trim()||'project';
+  var json=JSON.stringify(s).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  var out=SRC.replace(/(<script type="application\/json" id="bewaard">)[\s\S]*?(<\/script>)/,function(m,a,b){return a+json+b;});
+  var blob=new Blob([out],{type:'text/html'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BU-DU canvas - '+name+' - '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.html';
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.parentNode.removeChild(a);},1500);
+  dirty=false;status('Opgeslagen in je downloads (.html): open dat bestand om verder te werken · '+hhmm());});
+ var clr=document.getElementById('clearbtn');
+ clr.addEventListener('click',function(){
+  if(clr.getAttribute('data-armed')!=='1'){arm(clr,'Zeker? Klik nogmaals');return;}
+  clearTimeout(clr._tm);clr.removeAttribute('data-armed');clr.textContent=clr._t;
+  var prev=getState();loadState(null);saveNow();offerUndo('Canvas leeggemaakt',prev);
+  window.scrollTo({top:0});});
+
+ // ---------- gewijzigd ten opzichte van de vorige iteratie: velden, rijen en kaarten markeren ----------
+ function markChanges(){
+  $all(iters,'.changed,.is-new').forEach(function(e){e.classList.remove('changed','is-new');});
+  $all(iters,'.chg-n').forEach(function(e){e.textContent='';});
+  var all=$all(iters,'.iter');
+  var flag=function(el){if(!el)return;el.classList.add('changed');var c=el.closest('.card');if(c)c.classList.add('changed');};
+  var same=function(a,b){return JSON.stringify(a||[])===JSON.stringify(b||[]);};
+  for(var k=1;k<all.length;k++){
+   var it=all[k],P=getIter(all[k-1]),C=getIter(it);
+   var cm=it.querySelector('.ctxm .ta');if((P.ctx||'')!==cm.value)flag(cm);
+   var dtt=it.querySelector('.dt textarea');if(((P.dt||{}).t||'')!==dtt.value)flag(dtt);
+   var vt=it.querySelector('[data-vs]');if(vt&&(P.vs||'')!==vt.value)flag(vt);
+   var bst=it.querySelector('.bs')&&it.querySelector('.bs').parentNode.querySelector('.ta.sm');
+   if(bst&&((P.bs||{}).t||'')!==bst.value)flag(bst);
+   singles(it).forEach(function(t,i){if((P.single[i]||'')!==t.value)flag(t);});
+   var cmp=function(R,prev,cur,card,diff){var used={};
+    R.forEach(function(r,i){var o=cur[i],s=r.getAttribute('data-src'),q=s===null?null:prev[+s];
+     if(!q){r.classList.add('is-new');card.classList.add('changed');return;}
+     used[s]=1;diff(q,o,r);});
+    var gone=prev.length-Object.keys(used).length;
+    if(gone>0){card.classList.add('changed');card.querySelector('.chg-n').textContent=' · '+gone+' verwijderd';}};
+   ORDER.forEach(function(kind){var l=list(it,kind);
+    cmp(rows(it,kind),P.lists[kind]||[],C.lists[kind]||[],l.closest('.card'),function(q,o,r){
+     if(q.t!==o.t)flag(r.querySelector('textarea'));
+     if(!same(q.c,o.c)||!same(q.s,o.s)){r.classList.add('changed');r.closest('.card').classList.add('changed');}});});
+   ['sh','bg'].forEach(function(kind){var t=tbl(it,kind);
+    cmp(trows(it,kind),P[kind]||[],C[kind]||[],t.closest('.card'),function(q,o,r){
+     $all(r,'[data-f]').forEach(function(e){var f=e.getAttribute('data-f');if((q[f]||'')!==e.value)flag(e);});});});
+  }
+  $all(iters,'.list.tabbed').forEach(goalTabs);}
+
+ // ---------- nieuwe iteratie: de laatste iteratie gaat mee, oordelen in Samenhang beginnen leeg ----------
+ function addIter(){
+  var all=$all(iters,'.iter'),s=getIter(all[all.length-1]);
+  s.adj='';s.date=today();
+  ORDER.forEach(function(kd){s.lists[kd].forEach(function(o,i){o.src=i;});});
+  ['sh','bg'].forEach(function(kd){s[kd].forEach(function(o,i){o.src=i;});});
+  s.goals.forEach(function(g){g.a='';g.t='';});if(s.dt){s.dt.a='';s.dt.t='';}
+  if(s.bs){s.bs.a='';s.bs.t='';}s.bgc.forEach(function(r){r.a='';});
+  loading=true;var c=makeIter(all.length+1);applyIter(c,s);loading=false;
+  renumber(c);updateRm(c);renumberIters();showIter(c);refresh();
+  var adj=c.querySelector('.adj textarea');try{adj.focus({preventScroll:true});}catch(e){}
+  scrollToEl(document.querySelector('.stack-h'));}
+ document.getElementById('newiter').addEventListener('click',addIter);
+
+ // ---------- werkbalk ----------
+ var dr=document.getElementById('drtoggle');dr.addEventListener('change',function(){document.body.classList.toggle('show-dr',dr.checked);});
+ function setBarH(){document.documentElement.style.setProperty('--barh',barH()+'px');}
+ setBarH();
+
+ // afdrukken (Ctrl/Cmd+P): alle iteraties, elk op een eigen A3-pagina; daarna de gekozen iteratie herstellen
+ var keep=null;
+ function fitPrint(){var root=document.documentElement;
+  $all(iters,'.iter').forEach(function(it){var m=it._meta,b=it.querySelector('.frame-h');
+   if(m&&b&&m.parentNode!==b)b.appendChild(m);});
+  if(window.innerWidth<1181)root.classList.add('pm');
+  root.style.setProperty('--pz','1');
+  var all=$all(iters,'.iter');all.forEach(function(x){x.classList.remove('collapsed');});growAll();
+  var h=function(sel){var e=document.querySelector(sel);return e?e.getBoundingClientRect().height:0;};
+  var lead=h('.top')+h('.stack-h')+60,H=0;
+  all.forEach(function(it,k){var g=it.getBoundingClientRect().height+(k===0?lead:30)+(k===all.length-1?h('.legend')+20:0);H=Math.max(H,g);});
+  var z=Math.max(.3,Math.min(.6,1040/H));root.style.setProperty('--pz',String(Math.floor(z*100)/100));
+  root.classList.remove('pm');}
+ window.addEventListener('beforeprint',function(){keep=visibleIter();closeHelp();document.body.classList.add('printing');fitPrint();});
+ window.addEventListener('afterprint',function(){document.body.classList.remove('printing');if(keep)showIter(keep);growAll();});
+ window.addEventListener('load',function(){growAll();setBarH();});
+ var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){growAll();setBarH();},120);});
+
+ // ---------- start: leeg beginnen, of een opgeslagen bestand openen ----------
+ var emb=null,eEl=document.getElementById('bewaard');
+ try{emb=JSON.parse(eEl?eEl.textContent:'null');}catch(e){emb=null;}
+ if(!validState(emb))emb=null;
+ // een opgeslagen bestand bewaart zijn eigen verdere invulling, los van andere canvassen in deze browser
+ if(emb&&typeof emb.doc==='string'&&/^[a-z0-9]{6,20}$/.test(emb.doc)){KEY=KEY+':'+emb.doc;AUTO=true;}
+ var saved=null,S=AUTO?store():null;
+ if(S)try{var raw=S.getItem(KEY);if(raw)saved=JSON.parse(raw);}catch(e){saved=null;}
+ if(!validState(saved))saved=null;
+ var fromFile=!!emb&&!(saved&&String(saved.t)>=String(emb.t));
+ if(fromFile)saved=emb;
+ loadState(saved);
+ var dd=function(d){return ('0'+d.getDate()).slice(-2)+'-'+('0'+(d.getMonth()+1)).slice(-2)+' '+hhmm(d);};
+ if(saved){var d=new Date(saved.t);status((fromFile?'Geopend uit bestand':'Vorige invulling teruggezet')+(isNaN(d)?'':' ('+(fromFile?'opgeslagen ':'bewaard ')+dd(d)+')'));}
+
+})();
+</script></body></html>
