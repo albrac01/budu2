@@ -14,7 +14,7 @@
   --ctx:#9A4A2F; --ctx-bg:#FAEFEA;   /* Context: neutraal leisteen, los van Business (blauw) */
   --it-bg:#F3F4F7; --it-line:#BFBFBF; --it-ink:#707070; --lay1:#E9E4F4; --lay2:#DED6EF;
   --ok-ink:#1D6B3A; --ok-bg:#DDF0E3; --mid-ink:#7A5A0C; --mid-bg:#F7ECD4; --bad-ink:#8C2F24; --bad-bg:#F6DDD8;
-  --chg:#B76E00; --chg-bg:#FFF4E0; --chg-ink:#7A4A00;   /* gewijzigd t.o.v. vorige iteratie (amber) */
+  --chg:#5A6672; --chg-bg:#EDF0F3; --chg-ink:#33404C;   /* gewijzigd t.o.v. vorige iteratie (leisteen; amber is voorbehouden aan het oordeel deels/onbekend) */
   --fld:#6E7A87; --fld-h:#4A5560; --ph:#6B7682;   /* rand invulvak (4,4:1 op wit, 3,7:1 op het bureau), rand bij hover, voorbeeldtekst in klein vak (4,6:1) */
   --G:12px;    /* tussenruimte tussen kaarten (verticaal) */
   --G2:12px;   /* tussenruimte tussen banen, samenhangkaarten en rijen in de omlijsting */
@@ -226,7 +226,7 @@ body.show-dr .lg-dr{ display:inline-flex !important; }
 
 /* terugkoppeling (S2): regel met gestippelde pijlen naar beide banen */
 .s2{ position:relative; display:flex; align-items:center; gap:10px; margin:var(--G2) calc(var(--PL) / -2) 0; color:var(--sa); font-size:13px; }
-.s2::before, .s2::after{ content:""; flex:1 1 20px; border-top:2px dashed var(--sa); }
+.s2::before, .s2::after{ content:""; flex:1 1 20px; }
 .s2-t{ flex:0 1 auto; text-align:center; }
 .s2 .badge{ margin-left:-4px; }
 /* bij een oordeel nee of deels: de regel licht op en de knop voor een nieuwe iteratie staat erbij */
@@ -234,8 +234,6 @@ body.show-dr .lg-dr{ display:inline-flex !important; }
 .s2-go:hover{ background:#36207C; }
 .iter.is-last.needs-iter .s2-go{ display:inline-block; }
 .needs-iter .s2-t{ background:#fff; border:1px solid var(--sa); border-radius:4px; padding:2px 8px; }
-.s2v{ position:absolute; top:0; height:50%; border-left:2px dashed var(--sa); }
-.s2v-l{ left:0; } .s2v-r{ right:0; }
 .lanes.two::before, .lanes.two::after{ content:""; position:absolute; top:50%; bottom:calc(-1 * var(--G2)); border-left:2px dashed var(--sa); pointer-events:none; }
 .lanes.two::before{ left:calc(var(--PL) / -2); } .lanes.two::after{ right:calc(var(--PL) / -2); }
 .lane.sa.flat::before, .lane.sa.flat::after{ content:""; position:absolute; top:0; bottom:calc(-1 * var(--G2)); border-left:2px dashed var(--sa); pointer-events:none; }
@@ -259,6 +257,14 @@ body.show-dr .lg-dr{ display:inline-flex !important; }
 .lg-card{ display:inline-block; width:22px; height:13px; border:1px solid var(--bu); border-radius:3px; background:var(--paper); }
 .lg-list{ box-shadow:3px 3px 0 -1px var(--paper), 3px 3px 0 0 var(--bu); }
 .lg .badge{ display:inline-block; --c:var(--bu); }
+.lg-ib{ margin-left:0; cursor:default; }
+.lg-oor{ display:inline-flex; gap:3px; }
+.lg-oor i{ width:12px; height:12px; border:1.3px solid currentColor; border-radius:2px; background:currentColor; box-shadow:inset 0 0 0 2px var(--paper); }
+.lg-oor .o-ok{ color:var(--ok-ink); } .lg-oor .o-mid{ color:var(--mid-ink); } .lg-oor .o-bad{ color:var(--bad-ink); }
+body:not(.multi-iter) .lg-chgi{ display:none; }
+body:not(.has-flag) .lg-flagi{ display:none; }
+.lg .lg-flag{ display:inline-block; }
+@media print{ .lg-ibi{ display:none; } }
 
 /* ---------- achtergrond ---------- */
 .bg{ margin-top:16px; background:var(--paper); border-radius:4px; box-shadow:0 1px 2px rgba(16,24,40,.06); }
@@ -278,7 +284,7 @@ body.show-dr .lg-dr{ display:inline-flex !important; }
   html:not(.pm) .ctx-grid, html:not(.pm) .checks{ grid-template-columns:minmax(0,1fr); }
   html:not(.pm) .lanes.two{ grid-template-columns:minmax(0,1fr); }
   html:not(.pm) .lane.bu, html:not(.pm) .lane.du{ padding:6px 12px 12px; }
-  html:not(.pm) .cx-doel::before, html:not(.pm) .cx-crit::before, html:not(.pm) .cx-toep::before, html:not(.pm) .cx-rand::before, html:not(.pm) .ar-h, html:not(.pm) .cx-bron::before, html:not(.pm) .cx-du::before, html:not(.pm) .cx-du::after, html:not(.pm) .lanes.two::before, html:not(.pm) .lanes.two::after, html:not(.pm) .lane.sa.flat::before, html:not(.pm) .lane.sa.flat::after, html:not(.pm) .lane.bu::after, html:not(.pm) .lane.du::after, html:not(.pm) .s2v{ display:none; }
+  html:not(.pm) .cx-doel::before, html:not(.pm) .cx-crit::before, html:not(.pm) .cx-toep::before, html:not(.pm) .cx-rand::before, html:not(.pm) .ar-h, html:not(.pm) .cx-bron::before, html:not(.pm) .cx-du::before, html:not(.pm) .cx-du::after, html:not(.pm) .lanes.two::before, html:not(.pm) .lanes.two::after, html:not(.pm) .lane.sa.flat::before, html:not(.pm) .lane.sa.flat::after, html:not(.pm) .lane.bu::after, html:not(.pm) .lane.du::after{ display:none; }
   html:not(.pm) .s2{ margin-left:0; margin-right:0; flex-wrap:wrap; }
   html:not(.pm) .lane-h, html:not(.pm) .ch{ white-space:normal; }
   html:not(.pm) .lane.bu .lane-h{ margin-left:0; }
@@ -490,7 +496,7 @@ html.pm .page{ width:1440px; max-width:none; }
 .lane.sa.flat{ background:var(--sa-bg); border:1.25px solid var(--sa); border-radius:5px; }
 .lane.sa.flat .lane-h{ display:flex; align-items:center; gap:8px; margin:0 0 6px; }
 .lanes.two::before, .lanes.two::after, .lane.sa.flat::before, .lane.sa.flat::after,
-.lane.bu::after, .lane.du::after, .s2v{ display:none !important; }
+.lane.bu::after, .lane.du::after{ display:none !important; }
 .frame-b{ padding:0 14px; }
 .s2{ margin:var(--G2) 0 0; }
 .iter.is-last .s2-go{ display:inline-block; }
@@ -519,7 +525,7 @@ html.pm .page{ width:1440px; max-width:none; }
 .rv-sig:empty{ display:none; }
 
 /* oordeel zonder toelichting */
-.flag{ font-size:10.5px; font-weight:700; line-height:1.5; color:var(--chg-ink); background:var(--chg-bg); border:1px solid var(--chg); border-radius:3px; padding:0 5px; white-space:nowrap; }
+.flag{ font-size:10.5px; font-weight:700; line-height:1.5; color:var(--mid-ink); background:var(--mid-bg); border:1px solid #C79A2E; border-radius:3px; padding:0 5px; white-space:nowrap; }
 .flag[hidden]{ display:none !important; }
 .gc-oord{ grid-template-columns:52px minmax(0,1fr) auto; }
 
@@ -732,10 +738,8 @@ html.pm .page{ width:1440px; max-width:none; }
 
 /* ---------- v249: de regel onder de balk toont de conclusie ---------- */
 .s2.v-go{ color:var(--ok-ink); }
-.s2.v-go::before, .s2.v-go::after{ border-top-color:var(--ok-ink); }
 .s2.v-go .s2-t{ background:#fff; border:1px solid var(--ok-ink); border-radius:4px; padding:2px 8px; }
 .s2.v-stop{ color:var(--bad-ink); }
-.s2.v-stop::before, .s2.v-stop::after{ border-top-color:var(--bad-ink); }
 .s2.v-stop .s2-t{ background:#fff; border:1px solid var(--bad-ink); border-radius:4px; padding:2px 8px; }
 .s2.v-go .badge, .s2.v-stop .badge{ color:inherit; border-color:currentColor; }
 @media print{ .s2.v-go .s2-t, .s2.v-stop .s2-t{ border:0; padding:0; } }
@@ -793,13 +797,16 @@ html.pm .page{ width:1440px; max-width:none; }
  <div class="card s-card sblk" data-name="Terugkoppeling naar het probleem"><div class="card-h"><span class="nm">Terugkoppeling naar het probleem</span><span class="badge" title="Design requirement S2 · S3">S2 · S3</span><span class="chg" title="Gewijzigd ten opzichte van de vorige iteratie">gewijzigd<span class="chg-n"></span></span></div><div class="qrow"><p class="q">Beoordeel of het project uitvoerbaar is, of dat de oordelen en de databevindingen aanleiding geven het probleem, de analysedoelen, de beoogde toepassing of de randvoorwaarden aan te passen. Leg vast wat moet veranderen om tot een uitvoerbaar project te komen.</p><button type="button" class="ib" id="ibh-tkp" aria-expanded="false" aria-controls="h-tkp" title="Voorbeeld van een ingevuld antwoord" aria-label="Voorbeeld van een ingevuld antwoord">i</button><div class="help" id="h-tkp" role="note"><b>Voorbeeld</b> · Bijstellen: het model leert alleen van bedrijven die we al bezochten en versterkt zo de bestaande selectie. Nieuwe vraag: welke nooit bezochte bedrijven lijken op bedrijven met overtredingen? Scope beperken tot de branches met voldoende historie, en de ontbrekende uitkomsten laten aanvullen.<span class="dr-note"><b>S2 · S3</b> · wat de data laat zien laten terugwerken op de vraag</span></div></div><p class="hintline"><span class="codes"><span class="cbu">BU2 · BU3 · BU7</span> <span class="arr">↔</span> <span class="cdu">DU4 · DU5</span></span></p><div class="link-card dt goal-lc" data-answer=""><div class="gc-top"><span class="link-no">Oordeel</span><div class="seg n3" role="group" aria-label="Is het project uitvoerbaar of moet er iets worden aangepast?"><button type="button" aria-pressed="false" data-s="uitvoerbaar">uitvoerbaar</button><button type="button" aria-pressed="false" data-s="bijstellen">bijstellen</button><button type="button" aria-pressed="false" data-s="niet uitvoerbaar">niet uitvoerbaar</button></div></div><textarea class="ta sm" rows="2" placeholder="Toelichting" aria-label="Toelichting bij de terugkoppeling"></textarea></div></div>
 
  </div></div>
-  <p class="s2"><i class="s2v s2v-l" aria-hidden="true"></i><span class="s2-t"><b>Bij onvoldoende samenhang:</b> andere bron, levering aanpassen, verkleinen of faseren, vraag bijstellen of niet uitvoeren, in overleg met de opdrachtgever.</span><button type="button" class="s2-go">+ nieuwe iteratie</button><span class="badge" title="Design requirement S2">S2</span><i class="s2v s2v-r" aria-hidden="true"></i></p>
+  <p class="s2"><span class="s2-t"><b>Nog geen uitkomst.</b> Die volgt uit de oordelen bij de analysedoelen en de terugkoppeling.</span><button type="button" class="s2-go">+ nieuwe iteratie</button><span class="badge" title="Design requirement S2">S2</span></p>
  </div></section></div></div>
 <div class="legend" aria-label="Legenda">
  <span class="lg"><i class="lg-card"></i>Onderdeel: naam · vraag · invulvak</span>
  <span class="lg lg-dr"><span class="badge lg-badge">BU1</span>Design requirement van dit onderdeel</span>
  <span class="lg lg-dr"><span class="codes"><span class="cbu">BU1</span> <span class="arr">↔</span> <span class="cdu">DU4</span></span>Requirements uit BU en DU die hier samenkomen</span>
- <span class="lg"><span class="chg lg-chg">gewijzigd</span>Gewijzigd t.o.v. vorige iteratie</span>
+ <span class="lg lg-ibi"><span class="ib lg-ib" aria-hidden="true">i</span>Voorbeeld van een ingevuld antwoord</span>
+ <span class="lg"><span class="lg-oor"><i class="o-ok"></i><i class="o-mid"></i><i class="o-bad"></i></span>Oordeel: positief, deels of onbekend, negatief</span>
+ <span class="lg lg-flagi"><span class="flag lg-flag">nog zonder toelichting</span>Het oordeel vraagt nog een toelichting</span>
+ <span class="lg lg-chgi"><span class="chg lg-chg">gewijzigd</span>Gewijzigd t.o.v. vorige iteratie</span>
 </div>
 </div>
 
@@ -941,6 +948,8 @@ html.pm .page{ width:1440px; max-width:none; }
    var p=it.querySelector('.s2'),tx=p&&p.querySelector('.s2-t');
    if(tx){tx.innerHTML=S2TEKST[uit];p.classList.remove('v-go','v-iter','v-stop','v-open');p.classList.add('v-'+uit);}
    it.classList.toggle('needs-iter',uit==='iter');});
+  document.body.classList.toggle('multi-iter',$all(iters,'.iter').length>1);
+  document.body.classList.toggle('has-flag',!!iters.querySelector('.flag:not([hidden])'));
   if(!loading)markChanges();
   scheduleSave();}
  document.addEventListener('input',function(){refresh();clearUndoSoon();});
@@ -974,10 +983,9 @@ html.pm .page{ width:1440px; max-width:none; }
  var CYC=['','ja','nee','onbekend'];
  // wat de regel onder de Samenhangbalk toont, afhankelijk van de oordelen
  var S2TEKST={
-  open:'<b>Nog geen oordeel.</b> De oordelen bij de analysedoelen en de terugkoppeling bepalen samen of de opdracht kan starten, een nieuwe iteratie nodig is, of binnen deze randvoorwaarden geen uitvoerbaar project oplevert.',
-  go:'<b>Voldoende samenhang.</b> De analysedoelen zijn realiseerbaar en de data geeft geen aanleiding '
-   +'tot bijstelling; de opdracht kan worden uitgevoerd.',
-  iter:'<b>Onvoldoende samenhang.</b> Leg vast wat moet veranderen en werk dat uit in een nieuwe iteratie.',
+  open:'<b>Nog geen uitkomst.</b> Die volgt uit de oordelen bij de analysedoelen en de terugkoppeling.',
+  go:'<b>De opdracht kan starten.</b> De analysedoelen zijn realiseerbaar en de data geeft geen aanleiding tot bijstelling.',
+  iter:'<b>Een nieuwe iteratie is nodig.</b> Leg bij de terugkoppeling vast wat daarvoor moet veranderen.',
   stop:'<b>Geen uitvoerbaar project binnen deze randvoorwaarden.</b> Leg deze bevinding voor aan de opdrachtgever.'};
  var VRAAGT={'uitvoerbaar':'Onderbouwing van het oordeel (optioneel)','bijstellen':'Welke wijziging is nodig om tot een uitvoerbaar project te komen?','niet uitvoerbaar':'Waarom is binnen deze randvoorwaarden geen uitvoerbaar project mogelijk?'};
  var VRAAG={'ja':'Onderbouwing van het oordeel (optioneel)',
